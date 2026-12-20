@@ -29,6 +29,30 @@ panels and right-click menu stay where they are.
 - For films: an AMD or Intel graphics card saves the most work. It was tested on AMD only. On NVIDIA
   the pictures take a longer way through memory, and nobody has tried that yet.
 
+## What it costs
+
+Measured on 20 December 2026 on one computer (Ryzen 7 7800X3D, Radeon AI PRO R9700), on hidden
+desktops with two monitors and no screen attached, each for one minute, a 5-second film looping 12
+times. Memory is the player's own share (PSS); "of a core" is processor time.
+
+| Film | Sway | Plasma |
+|---|---|---|
+| 1080p, 30 pictures a second, H.264 | 54 MiB, 1.3 % of a core | 45 MiB, 0.7 % |
+| 4K, 60 a second, H.264 | 72 MiB, 1.8 % | 62 MiB, 1.8 % |
+| 4K, 60 a second, H.265 10-bit | 64 MiB, 2.4 % | 56 MiB, 1.5 % |
+| 1080p30 without any graphics card | 119 MiB, 11.7 % | not tried |
+
+Not one picture was lost in these runs. Plasma's own desktop used 14 to 16 MiB and 0.6 to 2.6 % of
+a core more while it showed the film. The service uses about 4 MiB and no processor time. A still
+picture costs a 10 MiB player on Sway and none at all on Plasma. Under a window the film stops at
+once; after 5 seconds the decoder is let go of, and on Plasma after a minute the player ends.
+
+The old DeskReel, decoding without the graphics card as well, used 340 MB of memory in all and 17 %
+of a core for a 1080p film, and up to 541 MB after sixty changes of film. Counted the same way, this
+one uses 138 MB and 11.7 % without the graphics card, 78 MB and 1.3 % with it, and stays the same
+after sixty changes. (The two were measured on different hidden desktops, so take the comparison
+as rough.)
+
 ## Build and run it on Arch Linux and CachyOS
 
 1. Install what it needs. CachyOS has the same packages under the same names:
