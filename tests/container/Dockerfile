@@ -8,6 +8,9 @@ RUN pacman -Syu --noconfirm --needed \
       plasma-desktop plasma-workspace kwin kpipewire kscreen breeze-icons qt6-tools \
       ttf-dejavu ffmpeg procps-ng \
  && pacman -Scc --noconfirm
+# these programs may ask for a higher priority, and a container that does not grant that cannot
+# even start them
+RUN for program in sway kwin_wayland niri Hyprland labwc; do setcap -r "/usr/bin/$program" 2>/dev/null || true; done
 # an ordinary user: the compositors refuse to run as root, and so do some of KDE's parts
 RUN useradd -m -u 1000 tester && install -d -o tester /w
 USER tester

@@ -84,7 +84,6 @@ pub struct FilmReport {
     pub way: String,
     /// "playing", "held" or "let go".
     pub state: String,
-    pub rounds: u64,
     /// Pictures that should have come since the film last began or went on, and those that came.
     pub due: u64,
     pub came: u64,

@@ -75,6 +75,11 @@ enum Seen {
 const QUICK: Duration = Duration::from_millis(250);
 
 impl Sight {
+    /// What was found out last.
+    pub fn is_seen(&self) -> bool {
+        self.sight == Seen::Yes
+    }
+
     /// Whether a picture that is shown now should ask.
     pub fn should_ask(&self) -> bool {
         self.asked.is_none()
