@@ -1,0 +1,13 @@
+[package]
+name = "deskreel-core"
+description = "What every part of DeskReel shares: settings, monitors, fitting, pause rules, messages"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { version = "0.9", default-features = false, features = ["parse", "display", "serde", "std"] }
