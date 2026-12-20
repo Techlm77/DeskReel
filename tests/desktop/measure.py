@@ -7,7 +7,7 @@ import json
 import sys
 import time
 
-from hidden import Plasma, Sway, film, memory, pids, processor, resident, wait_for
+from hidden import Plasma, Sway, film, memory, pids, private, processor, resident, wait_for
 
 FILMS = {
     "hd30": ("1920x1080", "30", "5"),
@@ -36,7 +36,7 @@ compositor = processor(desktop.compositor.pid)
 samples = []
 while time.monotonic() - began < seconds:
     time.sleep(min(10, seconds))
-    samples.append((round(time.monotonic() - began), *memory(player), *memory(shell)))
+    samples.append((round(time.monotonic() - began), *memory(player), *memory(shell), private(player)))
 last = desktop.report()
 length = last["seconds"] - first["seconds"]
 f0, f1 = first["films"][0], last["films"][0]
@@ -48,6 +48,7 @@ result = {
     "way": f1["way"],
     "processor_percent": round(100 * (last["processor_seconds"] - first["processor_seconds"]) / length, 2),
     "resident_memory": round(resident(player)),
+    "private_first_last_most": [round(samples[0][5], 1), round(samples[-1][5], 1), round(max(s[5] for s in samples), 1)],
     "memory_first": round(samples[0][1], 1),
     "memory_last": round(samples[-1][1], 1),
     "memory_most": round(max(s[1] for s in samples), 1),

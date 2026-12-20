@@ -65,6 +65,14 @@ def memory(pid):
     return pss / 1024, len(os.listdir(f"/proc/{pid}/fd"))
 
 
+def private(pid):
+    """Memory that belongs to this process alone, in MiB. Unlike PSS it does not change when
+    another process that shared libraries with it ends, so it shows growth best."""
+    text = Path(f"/proc/{pid}/smaps_rollup").read_text()
+    fields = ("Private_Clean:", "Private_Dirty:")
+    return sum(int(line.split()[1]) for line in text.splitlines() if line.startswith(fields)) / 1024
+
+
 def resident(pid):
     """All memory a process has at hand, shared or not, in MiB: what the old version was measured by."""
     text = Path(f"/proc/{pid}/status").read_text()
