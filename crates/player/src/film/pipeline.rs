@@ -49,7 +49,8 @@ impl Playing {
     pub fn start(film: &mut Film, order: &Order, said: Sender<Said>) -> Result<Self> {
         let pipe = gst::Pipeline::new();
         // no upper limit in bytes would let a paused film read on for ever
-        let source = app::AppSrc::builder().caps(&film.caps).format(gst::Format::Time).max_bytes(1 << 20).block(true).build();
+        let source =
+            app::AppSrc::builder().caps(&film.caps).format(gst::Format::Time).max_bytes(1 << 20).block(true).build();
         let decoder = gst::ElementFactory::make(&order.way.decoder).build()?;
         if decoder.has_property("max-threads") {
             // one thread per core would keep a picture each, which is most of the memory
@@ -60,7 +61,8 @@ impl Playing {
         match order.way.route {
             Route::Direct => {}
             Route::Card => {
-                let converter = gst::ElementFactory::make(order.way.converter.as_deref().unwrap_or("vapostproc")).build()?;
+                let converter =
+                    gst::ElementFactory::make(order.way.converter.as_deref().unwrap_or("vapostproc")).build()?;
                 if film.turn != Turn::None && converter.has_property("video-direction") {
                     converter.set_property_from_str("video-direction", direction(film.turn));
                 }
@@ -184,7 +186,9 @@ fn direction(turn: Turn) -> &'static str {
 fn sink(order: &Order, said: Sender<Said>) -> Result<app::AppSink> {
     let on_card = order.way.route != Route::Memory;
     let mut fields = if on_card {
-        gst::Structure::builder("video/x-raw").field("format", "DMA_DRM").field("drm-format", gst::List::new(order.layouts))
+        gst::Structure::builder("video/x-raw")
+            .field("format", "DMA_DRM")
+            .field("drm-format", gst::List::new(order.layouts))
     } else {
         gst::Structure::builder("video/x-raw").field("format", "BGRx")
     };

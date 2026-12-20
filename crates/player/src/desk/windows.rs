@@ -41,7 +41,7 @@ impl Windows {
 
 /// The states come as one row of 32-bit numbers.
 fn states(row: &[u8]) -> Window {
-    let has = |state| row.chunks_exact(4).any(|b| u32::from_ne_bytes([b[0], b[1], b[2], b[3]]) == state);
+    let has = |state| row.as_chunks::<4>().0.iter().any(|b| u32::from_ne_bytes([b[0], b[1], b[2], b[3]]) == state);
     Window { outputs: Vec::new(), in_use: has(ACTIVATED), fullscreen: has(FULLSCREEN) }
 }
 

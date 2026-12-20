@@ -187,7 +187,8 @@ impl PlasmaDesk {
         state.kept.extend(newest);
         for screen in self.screens.iter_mut().filter(|s| s.film == Some(film)) {
             let name = &screen.wanted.name;
-            let stream = Stream::offer(&self.core, name, &state.pictures).with_context(|| format!("offering {name}"))?;
+            let stream =
+                Stream::offer(&self.core, name, &state.pictures).with_context(|| format!("offering {name}"))?;
             screen.stream = Some(stream);
         }
         Ok(())
@@ -216,7 +217,8 @@ impl PlasmaDesk {
         self.screens
             .iter()
             .map(|s| {
-                let mut report = MonitorReport { name: s.wanted.name.clone(), hidden: s.hidden || s.dark, ..Default::default() };
+                let mut report =
+                    MonitorReport { name: s.wanted.name.clone(), hidden: s.hidden || s.dark, ..Default::default() };
                 if let Some(stream) = &s.stream {
                     stream.report(&mut report);
                 }

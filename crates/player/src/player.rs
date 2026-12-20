@@ -341,7 +341,8 @@ impl Player {
                 for news in std::mem::take(&mut desk.news) {
                     match news {
                         News::Repaint { canvas, film } => {
-                            if let Some((show, frame)) = self.shows.get(film).and_then(|s| Some((s, s.last.as_ref()?))) {
+                            if let Some((show, frame)) = self.shows.get(film).and_then(|s| Some((s, s.last.as_ref()?)))
+                            {
                                 desk.show(film, show.run, frame, &show.look, Some(canvas));
                             }
                         }

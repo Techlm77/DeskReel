@@ -76,7 +76,8 @@ impl Film {
             }
         };
         let caps = source.caps.clone().or_else(|| source.sink.sink_pads().first()?.current_caps());
-        let caps = caps.filter(|_| !list.is_empty()).ok_or_else(|| anyhow!("There is no moving picture in this file."))?;
+        let caps =
+            caps.filter(|_| !list.is_empty()).ok_or_else(|| anyhow!("There is no moving picture in this file."))?;
         let s = caps.structure(0).context("a film without a format")?;
         let number = |name| s.get::<i32>(name).ok().and_then(|n| u32::try_from(n).ok());
         let size = Size::new(number("width").unwrap_or(0), number("height").unwrap_or(0));
@@ -325,7 +326,8 @@ fn attach(pipe: &gst::Pipeline, pad: &gst::Pad, sink: &app::AppSink) -> Result<(
         pad.link(&target)?;
         return Ok(());
     };
-    let parser = gst::ElementFactory::make(parser).property("config-interval", -1i32).build().map_err(|_| missing(parser))?;
+    let parser =
+        gst::ElementFactory::make(parser).property("config-interval", -1i32).build().map_err(|_| missing(parser))?;
     sink.set_caps(Some(
         &gst::Caps::builder(codec).field("stream-format", "byte-stream").field("alignment", "au").build(),
     ));

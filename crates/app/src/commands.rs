@@ -79,7 +79,9 @@ fn whole_path(file: &str) -> Result<String, String> {
     if !path.exists() {
         return Err(format!("There is no file {}.", path.display()));
     }
-    path.into_os_string().into_string().map_err(|_| "The file's name cannot be read. Please give it a simpler name.".into())
+    path.into_os_string()
+        .into_string()
+        .map_err(|_| "The file's name cannot be read. Please give it a simpler name.".into())
 }
 
 pub fn describe(status: &Status) -> String {
@@ -132,7 +134,10 @@ mod tests {
             ],
             ..Status::default()
         };
-        assert_eq!(describe(&status), "Playing.\nDP-1: sea.mp4 (fill)\nDP-2: your own wallpaper\nIt does not start at login.\n");
+        assert_eq!(
+            describe(&status),
+            "Playing.\nDP-1: sea.mp4 (fill)\nDP-2: your own wallpaper\nIt does not start at login.\n"
+        );
     }
 
     #[test]

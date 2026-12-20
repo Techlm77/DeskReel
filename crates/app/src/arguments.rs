@@ -86,13 +86,16 @@ impl Rest {
                 Some((name, value)) if name.starts_with("--") => (name, Some(value.to_owned())),
                 _ => (word.as_str(), None),
             };
-            let mut value = || given.clone().or_else(|| words.next().cloned()).ok_or(format!("{name} needs a word after it."));
+            let mut value =
+                || given.clone().or_else(|| words.next().cloned()).ok_or(format!("{name} needs a word after it."));
             match name {
                 "--monitor" | "-m" => rest.monitor = value()?,
                 "--fit" | "-f" => rest.fit = value()?.parse::<Fit>()?.to_string(),
                 // everything after it is a file, whatever it looks like
                 "--" => rest.plain.extend(words.by_ref().cloned()),
-                name if name.starts_with('-') && name.len() > 1 => return Err(format!("DeskReel does not know “{name}”.")),
+                name if name.starts_with('-') && name.len() > 1 => {
+                    return Err(format!("DeskReel does not know “{name}”."));
+                }
                 _ => rest.plain.push(word.clone()),
             }
         }
@@ -156,7 +159,9 @@ mod tests {
 
     #[test]
     fn every_command_is_in_the_help() {
-        for word in ["set", "clear", "pause", "resume", "stop", "start", "login", "status", "monitors", "report", "remove"] {
+        for word in
+            ["set", "clear", "pause", "resume", "stop", "start", "login", "status", "monitors", "report", "remove"]
+        {
             assert!(HELP.contains(&format!("deskreel {word}")), "{word}");
         }
     }

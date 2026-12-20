@@ -80,13 +80,16 @@ fn watch_system(events: &Sender<Event>) -> zbus::Result<()> {
         let event = match header.member().map(|m| m.as_str()) {
             Some("PropertiesChanged") => {
                 let body = message.body();
-                let (_, changed, _): (String, std::collections::HashMap<String, Value>, Vec<String>) = body.deserialize()?;
+                let (_, changed, _): (String, std::collections::HashMap<String, Value>, Vec<String>) =
+                    body.deserialize()?;
                 match changed.get("LockedHint") {
                     Some(Value::Bool(away)) => Some(Event::Away { reason: "locked", away: *away }),
                     _ => None,
                 }
             }
-            Some("PrepareForSleep") => message.body().deserialize().ok().map(|away| Event::Away { reason: "asleep", away }),
+            Some("PrepareForSleep") => {
+                message.body().deserialize().ok().map(|away| Event::Away { reason: "asleep", away })
+            }
             _ => None,
         };
         if let Some(event) = event

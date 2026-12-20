@@ -175,7 +175,10 @@ mod tests {
         let mut settings = Settings::default();
         settings.choose(None, wallpaper("/all.mp4"));
         settings.choose(Some(name("DP-1")), wallpaper("/one.mp4"));
-        let (one, two) = (Monitor { name: "DP-1".into(), ..Default::default() }, Monitor { name: "DP-2".into(), ..Default::default() });
+        let (one, two) = (
+            Monitor { name: "DP-1".into(), ..Default::default() },
+            Monitor { name: "DP-2".into(), ..Default::default() },
+        );
         assert_eq!(settings.wallpaper_for(&one, &[]), Some(&wallpaper("/one.mp4")));
         assert_eq!(settings.wallpaper_for(&two, &[]), Some(&wallpaper("/all.mp4")));
         settings.forget(Some(&name("DP-1")));

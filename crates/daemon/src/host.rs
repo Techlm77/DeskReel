@@ -68,7 +68,9 @@ impl Host {
         }
         while !self.over {
             let wait = self.settle();
-            match wait.map_or_else(|| events.recv().map_err(|_| RecvTimeoutError::Disconnected), |w| events.recv_timeout(w)) {
+            match wait
+                .map_or_else(|| events.recv().map_err(|_| RecvTimeoutError::Disconnected), |w| events.recv_timeout(w))
+            {
                 Ok(event) => self.hear(event),
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => break,
@@ -137,7 +139,11 @@ impl Host {
                 self.carry_out(list);
             }
             Event::Away { reason, away } => {
-                if away { self.away.insert(reason) } else { self.away.remove(reason) };
+                if away {
+                    self.away.insert(reason)
+                } else {
+                    self.away.remove(reason)
+                };
                 self.service.set_locked(!self.away.is_empty());
             }
             Event::Left(owner) => self.service.left(&owner, now),
@@ -210,7 +216,8 @@ impl Host {
                     self.service.settings.on = true;
                     self.service.settings.paused = false;
                     self.service.chosen();
-                    self.save().and_then(|()| if self.service.plasma { self.choose_in_plasma(&monitors) } else { Ok(()) })
+                    self.save()
+                        .and_then(|()| if self.service.plasma { self.choose_in_plasma(&monitors) } else { Ok(()) })
                 };
                 reply.send(done);
             }
@@ -292,7 +299,9 @@ impl Host {
     fn remove(&mut self) -> Answer<()> {
         self.stop()?;
         if self.service.plasma && Plasma::connect()?.in_use() {
-            return Err("Plasma still has DeskReel as its wallpaper. Please choose another one in its settings first.".into());
+            return Err(
+                "Plasma still has DeskReel as its wallpaper. Please choose another one in its settings first.".into()
+            );
         }
         package::remove();
         login::set(false, std::path::Path::new("")).map_err(|e| format!("The autostart file is still there: {e}."))?;

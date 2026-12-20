@@ -7,9 +7,9 @@
 
 use std::collections::HashMap;
 
+use wayland_client::QueueHandle;
 use wayland_client::protocol::wl_buffer::WlBuffer;
 use wayland_client::protocol::wl_shm::{self, WlShm};
-use wayland_client::QueueHandle;
 use wayland_protocols::wp::linux_dmabuf::zv1::client::zwp_linux_buffer_params_v1::Flags;
 use wayland_protocols::wp::linux_dmabuf::zv1::client::zwp_linux_dmabuf_v1::ZwpLinuxDmabufV1;
 
@@ -52,10 +52,8 @@ impl Buffers {
                 buffer
             }
         };
-        let (_, monitors) = self
-            .held
-            .entry((key.film, key.run, key.picture))
-            .or_insert_with(|| (frame.clone(), Vec::new()));
+        let (_, monitors) =
+            self.held.entry((key.film, key.run, key.picture)).or_insert_with(|| (frame.clone(), Vec::new()));
         if !monitors.contains(&key.canvas) {
             monitors.push(key.canvas);
         }
@@ -83,9 +81,8 @@ impl Buffers {
     pub fn run_ended(&mut self, film: usize, run: u64) {
         let held = &self.held;
         self.made.retain(|key, buffer| {
-            let shown = held
-                .get(&(key.film, key.run, key.picture))
-                .is_some_and(|(_, monitors)| monitors.contains(&key.canvas));
+            let shown =
+                held.get(&(key.film, key.run, key.picture)).is_some_and(|(_, monitors)| monitors.contains(&key.canvas));
             let keep = key.film != film || key.run != run || shown;
             if !keep {
                 buffer.destroy();

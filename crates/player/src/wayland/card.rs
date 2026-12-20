@@ -88,7 +88,14 @@ impl Answer {
         // SAFETY: the compositor promises a file of this size that may be mapped privately; it is
         // only read, and unmapped before the file closes
         let map = unsafe {
-            libc::mmap(std::ptr::null_mut(), size, libc::PROT_READ, libc::MAP_PRIVATE, std::os::fd::AsRawFd::as_raw_fd(&file.as_fd()), 0)
+            libc::mmap(
+                std::ptr::null_mut(),
+                size,
+                libc::PROT_READ,
+                libc::MAP_PRIVATE,
+                std::os::fd::AsRawFd::as_raw_fd(&file.as_fd()),
+                0,
+            )
         };
         if map == libc::MAP_FAILED {
             return Err(std::io::Error::last_os_error()).context("reading the compositor's layouts");
@@ -129,7 +136,7 @@ impl Dispatch<ZwpLinuxDmabufFeedbackV1, ()> for Answer {
             }
             Event::FormatTable { fd, size } => answer.table = Some((fd, size as usize)),
             Event::TrancheFormats { indices } => {
-                answer.indices.extend(indices.chunks_exact(2).map(|b| u16::from_ne_bytes([b[0], b[1]])));
+                answer.indices.extend(indices.as_chunks::<2>().0.iter().map(|b| u16::from_ne_bytes([b[0], b[1]])));
             }
             Event::Done => answer.done = true,
             _ => {}

@@ -64,7 +64,7 @@ impl Dispatch<OrgKdeKwinDpms, u32> for Dark {
     ) {
         if let org_kde_kwin_dpms::Event::Mode { mode } = event {
             // 0 is "on", everything else some kind of sleep
-            dark.change(*id, |m| m.2 = u32::from(mode) != 0);
+            dark.change(*id, |m| m.2 = mode != 0);
         }
     }
 }

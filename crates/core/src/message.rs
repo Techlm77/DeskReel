@@ -47,7 +47,10 @@ pub struct PlasmaScreen {
 pub enum ToPlayer {
     Pause(bool),
     /// Plasma says that a monitor's wallpaper can or cannot be seen.
-    Hidden { monitor: String, hidden: bool },
+    Hidden {
+        monitor: String,
+        hidden: bool,
+    },
     /// Answer with [`FromPlayer::Report`].
     Report,
 }
@@ -58,9 +61,17 @@ pub enum FromPlayer {
     /// The first picture is where it belongs; an older player can go.
     Shown,
     /// Where Plasma finds a monitor's pictures.
-    Stream { monitor: String, node: u32, serial: u64, width: u32, height: u32 },
+    Stream {
+        monitor: String,
+        node: u32,
+        serial: u64,
+        width: u32,
+        height: u32,
+    },
     /// Something is wrong, in words for the user.
-    Trouble { words: String },
+    Trouble {
+        words: String,
+    },
     Report(Report),
 }
 
@@ -107,9 +118,15 @@ pub struct MonitorReport {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Check {
-    Good { width: u32, height: u32, way: String },
+    Good {
+        width: u32,
+        height: u32,
+        way: String,
+    },
     /// In words for the user, with what to do about it.
-    Bad { words: String },
+    Bad {
+        words: String,
+    },
 }
 
 /// What `deskreel-player --monitors` prints.
@@ -138,7 +155,10 @@ mod tests {
         let job = Job {
             desk: Desk::Layer {
                 everywhere: Some(Wallpaper { file: "/a\nfilm.mp4".into(), fit: Fit::Fit }),
-                monitors: vec![(MonitorName { name: "DP-1".into(), description: "x".into() }, Wallpaper { file: "/b".into(), fit: Fit::Fill })],
+                monitors: vec![(
+                    MonitorName { name: "DP-1".into(), description: "x".into() },
+                    Wallpaper { file: "/b".into(), fit: Fit::Fill },
+                )],
             },
             software: true,
         };

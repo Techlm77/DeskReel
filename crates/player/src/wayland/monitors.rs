@@ -50,9 +50,9 @@ pub fn monitors(connection: &Connection) -> Result<Vec<Monitor>> {
     let (globals, mut queue) = registry_queue_init::<List>(connection)?;
     let handle = queue.handle();
     let layout: Option<ZxdgOutputManagerV1> = globals.bind(&handle, 1..=3, ()).ok();
-    let outputs: Vec<_> = globals.contents().with_list(|list| {
-        list.iter().filter(|g| g.interface == "wl_output").map(|g| (g.name, g.version)).collect()
-    });
+    let outputs: Vec<_> = globals
+        .contents()
+        .with_list(|list| list.iter().filter(|g| g.interface == "wl_output").map(|g| (g.name, g.version)).collect());
     let mut list = List(vec![Facts::default(); outputs.len()]);
     for (n, (name, version)) in outputs.iter().enumerate() {
         let output: WlOutput = globals.registry().bind(*name, (*version).min(4), &handle, n);
@@ -125,12 +125,19 @@ mod tests {
     }
 
     fn mode() -> wl_output::Event {
-        wl_output::Event::Mode { flags: WEnum::Value(wl_output::Mode::Current), width: 1920, height: 1080, refresh: 60000 }
+        wl_output::Event::Mode {
+            flags: WEnum::Value(wl_output::Mode::Current),
+            width: 1920,
+            height: 1080,
+            refresh: 60000,
+        }
     }
 
     #[test]
     fn a_turned_monitor_is_taller_than_wide() {
-        for (transform, size) in [(Transform::Normal, (1920, 1080)), (Transform::_90, (1080, 1920)), (Transform::_180, (1920, 1080))] {
+        for (transform, size) in
+            [(Transform::Normal, (1920, 1080)), (Transform::_90, (1080, 1920)), (Transform::_180, (1920, 1080))]
+        {
             let mut facts = Facts::default();
             facts.learn(geometry(transform));
             facts.learn(mode());

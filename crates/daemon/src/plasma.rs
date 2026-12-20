@@ -104,7 +104,9 @@ impl Plasma {
             if desktop.plugin != names::APP_ID {
                 before.0.insert(desktop.id, desktop.plugin.clone());
             }
-            before.save().map_err(|e| format!("The old wallpaper could not be written down, so nothing was changed: {e}."))?;
+            before
+                .save()
+                .map_err(|e| format!("The old wallpaper could not be written down, so nothing was changed: {e}."))?;
             let values = HashMap::from([
                 ("File", Value::from(wallpaper.file.to_string_lossy().into_owned())),
                 ("Fit", Value::from(wallpaper.fit.to_string())),
@@ -207,7 +209,6 @@ impl Before {
         files::write_whole(&file, &serde_json::to_vec(&self.0).map_err(io::Error::other)?)
     }
 }
-
 
 #[cfg(test)]
 mod tests {

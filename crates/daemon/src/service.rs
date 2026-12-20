@@ -21,11 +21,23 @@ const CHANGE_OVER: Duration = Duration::from_millis(700);
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Do {
-    Start { id: u64, job: Job },
-    Tell { id: u64, word: ToPlayer },
-    End { id: u64 },
+    Start {
+        id: u64,
+        job: Job,
+    },
+    Tell {
+        id: u64,
+        word: ToPlayer,
+    },
+    End {
+        id: u64,
+    },
     /// Tell Plasma's wallpaper what its monitor shows.
-    Show { monitor: String, owner: String, what: Shown },
+    Show {
+        monitor: String,
+        owner: String,
+        what: Shown,
+    },
     /// Something the window shows has changed.
     Changed,
 }
@@ -93,7 +105,8 @@ impl Service {
         if let Some((_, words)) = &self.failed {
             return (State::Trouble, words.clone());
         }
-        let something = if self.plasma { !self.screens.is_empty() } else { self.settings.on && !self.settings.is_empty() };
+        let something =
+            if self.plasma { !self.screens.is_empty() } else { self.settings.on && !self.settings.is_empty() };
         match (something, self.settings.paused) {
             (false, _) => (State::Nothing, String::new()),
             (true, true) => (State::Paused, String::new()),
@@ -263,7 +276,8 @@ impl Service {
             true
         });
 
-        let hidden = self.plasma && !self.screens.is_empty() && (self.locked || self.screens.values().all(|s| s.hidden));
+        let hidden =
+            self.plasma && !self.screens.is_empty() && (self.locked || self.screens.values().all(|s| s.hidden));
         self.hidden_since = if hidden { self.hidden_since.or(Some(now)) } else { None };
         let resting = match end_in(self.hidden_since, now) {
             Some(left) if left.is_zero() => true,
@@ -321,7 +335,11 @@ impl Service {
             paused: false,
         };
         // the old one stays until the new one can be seen
-        if self.now.is_some() { self.next = Some(player) } else { self.now = Some(player) }
+        if self.now.is_some() {
+            self.next = Some(player)
+        } else {
+            self.now = Some(player)
+        }
         list.push(Do::Start { id, job });
         list.push(Do::Changed);
     }

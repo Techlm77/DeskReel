@@ -184,7 +184,9 @@ fn plasmas_monitors_share_one_player() {
     let (list, wait) = service.settle(s(0));
     assert_eq!((started(&list), wait), (vec![], Some(GATHER)));
     let (list, _) = service.settle(GATHER);
-    let Some(Do::Start { job: Job { desk: Desk::Plasma { screens }, .. }, .. }) = list.first() else { panic!("{list:?}") };
+    let Some(Do::Start { job: Job { desk: Desk::Plasma { screens }, .. }, .. }) = list.first() else {
+        panic!("{list:?}")
+    };
     assert_eq!(screens.len(), 2);
 }
 

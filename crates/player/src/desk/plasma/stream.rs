@@ -123,10 +123,11 @@ impl Stream {
                 shared.last = None;
             })
             .param_changed(move |stream, (), id, param| {
-                if param.is_some() && id == spa::param::ParamType::Format.as_raw() {
-                    if let Err(e) = stream.update_params(&mut [buffers.pod(), header.pod()]) {
-                        tracing::warn!("PipeWire does not take the pictures: {e}");
-                    }
+                if param.is_some()
+                    && id == spa::param::ParamType::Format.as_raw()
+                    && let Err(e) = stream.update_params(&mut [buffers.pod(), header.pod()])
+                {
+                    tracing::warn!("PipeWire does not take the pictures: {e}");
                 }
             })
             .add_buffer(move |_, (), buffer| for_add.borrow_mut().add(buffer))

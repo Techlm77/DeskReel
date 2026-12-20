@@ -26,27 +26,75 @@ impl<T> Reply<T> {
 
 pub enum Event {
     /// The file has been looked at already and can be shown.
-    Choose { wallpaper: Wallpaper, monitor: Option<String>, monitors: Vec<Monitor>, reply: Reply<()> },
-    Forget { monitor: Option<String>, monitors: Vec<Monitor>, reply: Reply<()> },
-    Pause { paused: bool, reply: Reply<()> },
-    Start { monitors: Vec<Monitor>, reply: Reply<()> },
-    Stop { reply: Reply<()> },
-    Remove { reply: Reply<()> },
-    Status { monitors: Vec<Monitor>, reply: Reply<Status> },
-    StartAtLogin { wanted: bool, reply: Reply<()> },
-    Report { reply: Reply<Report> },
+    Choose {
+        wallpaper: Wallpaper,
+        monitor: Option<String>,
+        monitors: Vec<Monitor>,
+        reply: Reply<()>,
+    },
+    Forget {
+        monitor: Option<String>,
+        monitors: Vec<Monitor>,
+        reply: Reply<()>,
+    },
+    Pause {
+        paused: bool,
+        reply: Reply<()>,
+    },
+    Start {
+        monitors: Vec<Monitor>,
+        reply: Reply<()>,
+    },
+    Stop {
+        reply: Reply<()>,
+    },
+    Remove {
+        reply: Reply<()>,
+    },
+    Status {
+        monitors: Vec<Monitor>,
+        reply: Reply<Status>,
+    },
+    StartAtLogin {
+        wanted: bool,
+        reply: Reply<()>,
+    },
+    Report {
+        reply: Reply<Report>,
+    },
 
     /// Plasma's wallpaper on one monitor wants a file shown. The answer is the picture that was
     /// there before.
-    Attach { screen: PlasmaWish, owner: String, monitors: Vec<Monitor>, reply: Reply<String> },
-    Detach { monitor: String, owner: String },
-    Hidden { monitor: String, owner: String, hidden: bool },
+    Attach {
+        screen: PlasmaWish,
+        owner: String,
+        monitors: Vec<Monitor>,
+        reply: Reply<String>,
+    },
+    Detach {
+        monitor: String,
+        owner: String,
+    },
+    Hidden {
+        monitor: String,
+        owner: String,
+        hidden: bool,
+    },
 
-    Player { id: u64, word: FromPlayer },
-    PlayerEnded { id: u64, hopeless: bool },
+    Player {
+        id: u64,
+        word: FromPlayer,
+    },
+    PlayerEnded {
+        id: u64,
+        hopeless: bool,
+    },
     /// Nobody is looking, for the reason named: the screen is locked or the computer sleeps. Each
     /// reason ends on its own.
-    Away { reason: &'static str, away: bool },
+    Away {
+        reason: &'static str,
+        away: bool,
+    },
     /// A program has left the session bus.
     Left(String),
     /// The bus itself has ended, and the session with it.

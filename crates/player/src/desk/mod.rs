@@ -46,6 +46,7 @@ pub struct Wanted {
 }
 
 /// The two kinds of desktop behind one face, so that the player does not have to ask which it is.
+#[expect(clippy::large_enum_variant, reason = "there is only ever one of them, and it never moves")]
 pub enum Desk {
     Layer(layer::LayerDesk),
     Plasma(plasma::PlasmaDesk),

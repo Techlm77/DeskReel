@@ -66,7 +66,8 @@ pub async fn is_there(connection: &Connection) -> bool {
 
 pub async fn status(control: &ControlProxy<'_>) -> Result<Status, String> {
     let text = control.status().await.map_err(words)?;
-    serde_json::from_str(&text).map_err(|e| format!("The service is of another version ({e}). Please log out and in again."))
+    serde_json::from_str(&text)
+        .map_err(|e| format!("The service is of another version ({e}). Please log out and in again."))
 }
 
 /// Start the service so that it stays when this program ends, and the terminal it came from too.
@@ -95,7 +96,9 @@ pub fn words(error: zbus::Error) -> String {
         zbus::Error::MethodError(_, Some(words), _) => words,
         zbus::Error::FDO(error) => match *error {
             zbus::fdo::Error::Failed(words) => words,
-            zbus::fdo::Error::NoReply(_) => "DeskReel's service has stopped while it was working. Please try again.".into(),
+            zbus::fdo::Error::NoReply(_) => {
+                "DeskReel's service has stopped while it was working. Please try again.".into()
+            }
             other => other.to_string(),
         },
         zbus::Error::InputOutput(_) => "The connection to the desktop session has broken.".into(),

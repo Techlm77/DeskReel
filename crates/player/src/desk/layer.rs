@@ -76,7 +76,10 @@ impl Globals {
 /// What the player has to do about it.
 pub enum News {
     /// A monitor needs a picture although none is due.
-    Repaint { canvas: u32, film: usize },
+    Repaint {
+        canvas: u32,
+        film: usize,
+    },
     Trouble(String),
 }
 
@@ -121,9 +124,9 @@ impl LayerDesk {
             news: Vec::new(),
             windows: Windows::default(),
         };
-        let outputs: Vec<_> = list.contents().with_list(|l| {
-            l.iter().filter(|g| g.interface == "wl_output").map(|g| (g.name, g.version)).collect()
-        });
+        let outputs: Vec<_> = list
+            .contents()
+            .with_list(|l| l.iter().filter(|g| g.interface == "wl_output").map(|g| (g.name, g.version)).collect());
         for (name, version) in outputs {
             desk.output_came(list.registry(), name, version);
         }
@@ -259,7 +262,9 @@ impl LayerDesk {
         for canvas in self.canvases.values_mut() {
             let id = canvas.id;
             let covered = self.windows.cover(&canvas.output);
-            let Some(stage) = canvas.stage.as_mut().filter(|s| s.film == Some(film) && s.size.is_some()) else { continue };
+            let Some(stage) = canvas.stage.as_mut().filter(|s| s.film == Some(film) && s.size.is_some()) else {
+                continue;
+            };
             let seen = stage.sight.seen(now, look.pace) && !covered;
             // a monitor gets its first picture in any case, to have something when it is uncovered
             if only.is_some_and(|o| o != id) || (only.is_none() && !seen && stage.painted) {
@@ -352,7 +357,9 @@ impl Globals {
         Ok(Globals {
             compositor: list.bind(handle, 4..=6, ())?,
             subcompositor: list.bind(handle, 1..=1, ())?,
-            viewporter: list.bind(handle, 1..=1, ()).context("This desktop cannot scale pictures for other programs.")?,
+            viewporter: list
+                .bind(handle, 1..=1, ())
+                .context("This desktop cannot scale pictures for other programs.")?,
             layers: list.bind(handle, 1..=4, ()).context(
                 "This desktop does not let other programs draw its background. DeskReel works on KDE Plasma 6, \
                  Hyprland, Sway, niri, labwc and COSMIC.",

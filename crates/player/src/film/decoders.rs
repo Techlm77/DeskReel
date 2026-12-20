@@ -84,18 +84,19 @@ pub fn ways(caps: &gst::CapsRef, mut needs: Needs) -> Vec<Way> {
 fn every_way(caps: &gst::CapsRef, needs: Needs) -> Vec<Way> {
     let codec = caps.structure(0).map_or("", |s| s.name().as_str());
     let mut list: Vec<Way> = Vec::new();
-    let way = |decoder: &str, route, hardware, converter| Way { decoder: decoder.to_owned(), route, hardware, converter };
+    let way =
+        |decoder: &str, route, hardware, converter| Way { decoder: decoder.to_owned(), route, hardware, converter };
     if let Some((short, others)) = known(codec) {
-        if !needs.software {
-            if let Some(decoder) = on_card(&format!("{short}dec"), needs.card) {
-                if needs.direct {
-                    list.push(way(&decoder, Route::Direct, true, None));
-                }
-                if let Some(converter) = on_card("postproc", needs.card).filter(|_| needs.converted) {
-                    list.push(way(&decoder, Route::Card, true, Some(converter)));
-                }
-                list.push(way(&decoder, Route::Memory, true, None));
+        if !needs.software
+            && let Some(decoder) = on_card(&format!("{short}dec"), needs.card)
+        {
+            if needs.direct {
+                list.push(way(&decoder, Route::Direct, true, None));
             }
+            if let Some(converter) = on_card("postproc", needs.card).filter(|_| needs.converted) {
+                list.push(way(&decoder, Route::Card, true, Some(converter)));
+            }
+            list.push(way(&decoder, Route::Memory, true, None));
         }
         for (decoder, hardware) in others {
             if !(needs.software && *hardware) && gst::ElementFactory::find(decoder).is_some() {
@@ -106,12 +107,14 @@ fn every_way(caps: &gst::CapsRef, needs: Needs) -> Vec<Way> {
     if list.is_empty() {
         // an old or rare codec: whatever the system has that does not need special hardware
         let decoders = gst::ElementFactory::factories_with_type(
-            gst::ElementFactoryType::DECODER | gst::ElementFactoryType::MEDIA_VIDEO | gst::ElementFactoryType::MEDIA_IMAGE,
+            gst::ElementFactoryType::DECODER
+                | gst::ElementFactoryType::MEDIA_VIDEO
+                | gst::ElementFactoryType::MEDIA_IMAGE,
             gst::Rank::MARGINAL,
         );
         for factory in decoders {
             let software = !factory.klass().contains("Hardware");
-            if software && factory.can_sink_any_caps(&caps.to_owned()) {
+            if software && factory.can_sink_any_caps(caps) {
                 list.push(way(&factory.name(), Route::Memory, false, None));
             }
         }

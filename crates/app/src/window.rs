@@ -253,7 +253,11 @@ impl Window {
         self.pause.set_active(status.state == State::Paused);
         self.login.set_active(status.starts_at_login);
         self.login.set_sensitive(!status.plasma);
-        self.login.set_subtitle(if status.plasma { "Plasma does this by itself while DeskReel is its wallpaper." } else { "" });
+        self.login.set_subtitle(if status.plasma {
+            "Plasma does this by itself while DeskReel is its wallpaper."
+        } else {
+            ""
+        });
         self.stop.set_visible(running || status.state == State::Trouble);
         self.start.set_visible(!running && status.can_start);
         self.say(&status.words);
@@ -301,7 +305,9 @@ impl Window {
         all.add_pattern("*");
         filters.append(&all);
         let dialog = gtk::FileDialog::builder().title("Choose a video or a picture").filters(&filters).build();
-        if let Some(folder) = self.current().and_then(|m| m.wallpaper).and_then(|w| w.file.parent().map(ToOwned::to_owned)) {
+        if let Some(folder) =
+            self.current().and_then(|m| m.wallpaper).and_then(|w| w.file.parent().map(ToOwned::to_owned))
+        {
             dialog.set_initial_folder(Some(&gio::File::for_path(folder)));
         } else if let Some(folder) = glib::user_special_dir(glib::UserDirectory::Videos) {
             dialog.set_initial_folder(Some(&gio::File::for_path(folder)));
