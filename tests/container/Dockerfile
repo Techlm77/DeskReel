@@ -17,3 +17,6 @@ WORKDIR /w
 # Vulkan for Sway's other renderer, which can be told a film's colours
 RUN pacman -Sy --noconfirm --needed vulkan-radeon vulkan-swrast && pacman -Scc --noconfirm
 USER tester
+USER root
+RUN pacman -Sy --noconfirm --needed cosmic-comp cosmic-bg cosmic-session && pacman -Scc --noconfirm
+USER tester

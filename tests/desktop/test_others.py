@@ -1,5 +1,5 @@
 """The other layer-shell desktops, one monitor each: does the film move, and does it rest under a
-fullscreen window? niri and Hyprland run in a window of a hidden Sway, as they cannot do without.
+fullscreen window? niri and Hyprland run in a window of a hidden Sway or KWin, as they cannot do without.
 
 usage: test_others.py [labwc] [niri] [hyprland]"""
 import json
@@ -15,10 +15,10 @@ CONFIG = Path(os.environ["HOME"]) / ".config"
 
 
 class Other(Desktop):
-    def __init__(self, name, *command, nested):
+    def __init__(self, name, *command, nested, outer=Sway):
         super().__init__()
         self.name = name
-        self.outer = Sway() if nested else None
+        self.outer = outer() if nested else None
         if not nested:
             self.bus()
         before = set(RUN.glob("wayland-*"))
@@ -61,12 +61,28 @@ def niri():
     return Other("niri", "niri", nested=True)
 
 
+class KWin(Desktop):
+    """Only KWin, without Plasma, for a compositor that wants a newer host than Sway."""
+
+    def __init__(self):
+        super().__init__()
+        self.bus()
+        self.start(*"kwin_wayland --virtual --width 1920 --height 1080 --no-lockscreen --socket wayland-8".split(),
+                   log="kwin.log")
+        wait_for("KWin", 10, lambda: (RUN / "wayland-8").exists())
+        os.environ["WAYLAND_DISPLAY"] = "wayland-8"
+        time.sleep(1)
+
+
 def hyprland():
     (CONFIG / "hypr").mkdir(parents=True, exist_ok=True)
-    (CONFIG / "hypr/hyprland.conf").write_text(
-        "monitor=,preferred,auto,1\nanimations {\n enabled = false\n}\nmisc {\n disable_hyprland_logo = true\n"
-        " disable_splash_rendering = true\n}\necosystem {\n no_update_news = true\n no_donation_nag = true\n}\n")
-    return Other("Hyprland", "Hyprland", nested=True)
+    (CONFIG / "hypr/hyprland.lua").write_text(
+        'hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })\n'
+        "hl.config({ animations = { enabled = false }, misc = { disable_hyprland_logo = true },\n"
+        "  ecosystem = { no_update_news = true, no_donation_nag = true } })\n")
+    desktop = Other("Hyprland", "Hyprland", nested=True, outer=KWin)
+    time.sleep(2)
+    return desktop
 
 
 failed = 0

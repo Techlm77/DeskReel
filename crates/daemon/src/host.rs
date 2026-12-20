@@ -141,6 +141,7 @@ impl Host {
                 self.service.set_locked(!self.away.is_empty());
             }
             Event::Left(owner) => self.service.left(&owner, now),
+            Event::BusGone => self.over = true,
             Event::Attach { screen, owner, monitors, reply } => {
                 self.waiting_for_plasma = None;
                 let name = screen.monitor.clone();
@@ -244,6 +245,10 @@ impl Host {
     fn choose_in_plasma(&mut self, monitors: &[Monitor]) -> Answer<()> {
         let program = std::env::current_exe().unwrap_or_else(|_| files::program(names::SERVICE_PROGRAM));
         package::install(&program).map_err(|e| format!("DeskReel's wallpaper could not be given to Plasma: {e}."))?;
+        // so that the bus can start the service for Plasma from now on, not only after a new login
+        if let Err(e) = zbus::blocking::fdo::DBusProxy::new(&self.connection).and_then(|bus| Ok(bus.reload_config()?)) {
+            tracing::info!("the bus does not read its folders again: {e}");
+        }
         let settings = &self.service.settings;
         let wanted: Vec<_> =
             monitors.iter().filter_map(|m| Some((m.clone(), settings.wallpaper_for(m, monitors)?.clone()))).collect();

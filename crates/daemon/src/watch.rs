@@ -18,7 +18,16 @@ pub fn start(session: &Connection, events: &Sender<Event>) {
             }
         });
     };
-    watch("the session", Box::new(move || watch_session(&session, &for_session)));
+    let at_end = events.clone();
+    watch(
+        "the session",
+        Box::new(move || {
+            let done = watch_session(&session, &for_session);
+            // the messages only end with the bus, and a service without one is of no use
+            let _ = at_end.send(Event::BusGone);
+            done
+        }),
+    );
     watch("the lock screen", Box::new(move || watch_system(&for_system)));
 }
 

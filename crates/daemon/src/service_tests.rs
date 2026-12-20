@@ -1,3 +1,5 @@
+//! The rules of the service, each told as something that happens to a user.
+
 use std::time::Duration;
 
 use super::*;

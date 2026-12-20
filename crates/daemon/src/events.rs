@@ -49,6 +49,8 @@ pub enum Event {
     Away { reason: &'static str, away: bool },
     /// A program has left the session bus.
     Left(String),
+    /// The bus itself has ended, and the session with it.
+    BusGone,
 }
 
 pub struct PlasmaWish {
