@@ -3,7 +3,7 @@
 //! compositor cuts and scales it with everything else it puts on the screen.
 
 use std::collections::{BTreeMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
@@ -76,11 +76,9 @@ impl Globals {
 /// What the player has to do about it.
 pub enum News {
     /// A monitor needs a picture although none is due.
-    Repaint {
-        canvas: u32,
-        film: usize,
-    },
-    Trouble(String),
+    Repaint { canvas: u32, film: usize },
+    /// A still picture cannot be shown.
+    Broken { file: PathBuf, words: String },
 }
 
 pub struct LayerDesk {
@@ -92,6 +90,8 @@ pub struct LayerDesk {
     canvases: BTreeMap<u32, Canvas>,
     buffers: Buffers,
     black: WlBuffer,
+    /// Files that cannot be shown: their monitors keep their own wallpaper.
+    broken: HashSet<PathBuf>,
     /// Still pictures, until the compositor has taken them.
     sheets: Vec<(WlBuffer, Sheet)>,
     began: Instant,
@@ -119,6 +119,7 @@ impl LayerDesk {
             canvases: BTreeMap::new(),
             buffers: Buffers::default(),
             black,
+            broken: HashSet::new(),
             sheets: Vec::new(),
             began: Instant::now(),
             news: Vec::new(),
@@ -167,6 +168,9 @@ impl LayerDesk {
             let canvas = &self.canvases[&id];
             let own = choice_for(canvas.monitor(), &all, &self.choices, |(name, _)| name).map(|(_, w)| w);
             let Some(wallpaper) = own.or(self.everywhere.as_ref()).cloned() else { continue };
+            if self.broken.contains(&wallpaper.file) {
+                continue;
+            }
             let kind = match kind_of_file(&wallpaper.file) {
                 Ok(kind) => kind,
                 // the player reports a missing film itself, with better words
@@ -213,6 +217,22 @@ impl LayerDesk {
             }
         }
         list
+    }
+
+    /// Take a file off every monitor.
+    pub fn give_up(&mut self, file: &Path) {
+        self.broken.insert(file.to_owned());
+        for canvas in self.canvases.values_mut() {
+            if let Some(stage) = canvas.stage.take_if(|s| s.wallpaper.file == file) {
+                stage.destroy();
+                self.buffers.canvas_gone(canvas.id);
+            }
+        }
+    }
+
+    /// No monitor shows anything.
+    pub fn is_empty(&self) -> bool {
+        self.canvases.values().all(|c| c.stage.is_none())
     }
 
     /// The player knows the film `file` as number `film`.
@@ -419,9 +439,11 @@ impl Dispatch<ZwlrLayerSurfaceV1, u32> for LayerDesk {
                 if !stage.resized(Size::new(width, height)) {
                     return;
                 }
+                let stage_file = stage.wallpaper.file.clone();
                 if stage.kind == Kind::Picture {
                     if let Err(e) = desk.draw_still(*id) {
-                        desk.news.push(News::Trouble(format!("{e:#}")));
+                        let file = stage_file;
+                        desk.news.push(News::Broken { file, words: format!("{e:#}") });
                     }
                 } else if let Some(film) = stage.film {
                     desk.news.push(News::Repaint { canvas: *id, film });

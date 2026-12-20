@@ -8,6 +8,7 @@ use deskreel_core::fit::Size;
 use gstreamer as gst;
 use gstreamer::prelude::*;
 use gstreamer_app as app;
+use gstreamer_video::{VideoColorMatrix, VideoColorRange, VideoColorimetry};
 
 use crate::desk::{Colours, Look, Matrix};
 
@@ -43,6 +44,7 @@ pub struct Packet {
 
 pub struct Film {
     pub caps: gst::Caps,
+    colours: Colours,
     /// As it is stored, before turning.
     pub size: Size,
     pub pixel_shape: f64,
@@ -103,17 +105,14 @@ impl Film {
             list.reverse();
             Packets::Disk { read: list, source }
         };
-        Ok(Film { caps, size, pixel_shape, turn, pace, packets })
+        let colours = colours(&caps, size);
+        let caps = with_colours(caps, colours);
+        Ok(Film { caps, colours, size, pixel_shape, turn, pace, packets })
     }
 
     /// What a desktop has to know about it.
     pub fn look(&self) -> Look {
-        Look {
-            pixel_shape: self.pixel_shape,
-            turn: self.turn,
-            pace: self.pace,
-            colours: colours(&self.caps, self.size),
-        }
+        Look { pixel_shape: self.pixel_shape, turn: self.turn, pace: self.pace, colours: self.colours }
     }
 
     /// The film's size as it is seen.
@@ -127,13 +126,12 @@ impl Film {
     }
 }
 
-/// Which colours the film is written in. Many files do not say; then the rule of all players is
-/// that HD and larger is BT.709 and smaller is BT.601.
+/// Which colours the film is written in. Many files do not say, or only half of it; then the rule
+/// of all players is that HD and larger is BT.709, smaller is BT.601, and neither uses the whole
+/// range of numbers.
 fn colours(caps: &gst::CapsRef, size: Size) -> Colours {
-    use gstreamer_video::{VideoColorMatrix, VideoColorRange, VideoColorimetry};
-    let words = caps.structure(0).and_then(|s| s.get::<String>("colorimetry").ok());
-    let told = words.and_then(|w| w.parse::<VideoColorimetry>().ok());
-    let matrix = match told.as_ref().map(|c| c.matrix()) {
+    let told = told_colours(caps);
+    let matrix = match told.as_ref().map(VideoColorimetry::matrix) {
         Some(VideoColorMatrix::Bt709) => Matrix::Bt709,
         Some(VideoColorMatrix::Bt601) => Matrix::Bt601,
         Some(VideoColorMatrix::Bt2020) => Matrix::Bt2020,
@@ -141,6 +139,29 @@ fn colours(caps: &gst::CapsRef, size: Size) -> Colours {
         _ => Matrix::Bt601,
     };
     Colours { matrix, full_range: told.is_some_and(|c| c.range() == VideoColorRange::Range0_255) }
+}
+
+fn told_colours(caps: &gst::CapsRef) -> Option<VideoColorimetry> {
+    caps.structure(0)?.get::<String>("colorimetry").ok()?.parse().ok()
+}
+
+/// Write the colours down where the file left a gap, so that every decoder and converter after
+/// this reads them the same way. Left to themselves they guess differently: the processor's
+/// converter takes an unknown range for the whole one, and everything looks a little pale.
+fn with_colours(mut caps: gst::Caps, colours: Colours) -> gst::Caps {
+    use gstreamer_video::{VideoColorPrimaries, VideoTransferFunction};
+    let told = told_colours(&caps);
+    let range = if colours.full_range { VideoColorRange::Range0_255 } else { VideoColorRange::Range16_235 };
+    let matrix = match colours.matrix {
+        Matrix::Bt601 => VideoColorMatrix::Bt601,
+        Matrix::Bt709 => VideoColorMatrix::Bt709,
+        Matrix::Bt2020 => VideoColorMatrix::Bt2020,
+    };
+    let transfer = told.as_ref().map_or(VideoTransferFunction::Unknown, VideoColorimetry::transfer);
+    let primaries = told.as_ref().map_or(VideoColorPrimaries::Unknown, VideoColorimetry::primaries);
+    let full = VideoColorimetry::new(range, matrix, transfer, primaries);
+    caps.make_mut().set("colorimetry", full.to_string());
+    caps
 }
 
 pub enum Next {
@@ -382,6 +403,16 @@ mod tests {
         assert_eq!(colours(&caps(None), hd).matrix, Matrix::Bt709);
         assert_eq!(colours(&caps(None), small).matrix, Matrix::Bt601);
         assert!(colours(&caps(Some("1:4:0:0")), hd).full_range);
+    }
+
+    #[test]
+    fn what_the_file_leaves_out_is_filled_in() {
+        // H.264 that names the matrix and not the range, as most encoders write it
+        let half = caps(Some("0:3:5:1"));
+        let full = with_colours(half.clone(), colours(&half, Size::new(1920, 1080)));
+        let told = told_colours(&full).unwrap();
+        assert_eq!((told.range(), told.matrix()), (VideoColorRange::Range16_235, VideoColorMatrix::Bt709));
+        assert_eq!(told.transfer(), gstreamer_video::VideoTransferFunction::Bt709);
     }
 
     #[test]

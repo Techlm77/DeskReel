@@ -336,6 +336,7 @@ impl Host {
         });
         Status {
             state,
+            up: self.service.is_up(),
             words,
             plasma: self.service.plasma,
             starts_at_login: if self.service.plasma { !self.service.screens().is_empty() } else { login::starts() },

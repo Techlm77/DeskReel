@@ -1,11 +1,12 @@
 //! Does what was typed, and returns what is to be printed.
 
 use std::path::Path;
+use std::time::Duration;
 
 use deskreel_core::status::{State, Status};
 
 use crate::arguments::Command;
-use crate::service::{self, words};
+use crate::service::{self, ControlProxy, words};
 
 pub fn run(command: Command) -> Result<String, String> {
     if command == Command::Version {
@@ -23,12 +24,16 @@ async fn ask(command: Command) -> Result<String, String> {
     let control = service::control(&connection).await?;
     match command {
         Command::Set { file, monitor, fit } => {
-            control.set(&whole_path(&file)?, &monitor, &fit).await.map(nothing).map_err(words)
+            control.set(&whole_path(&file)?, &monitor, &fit).await.map_err(words)?;
+            arrived(&control).await.map(nothing)
         }
         Command::Clear { monitor } => control.clear(&monitor).await.map(nothing).map_err(words),
         Command::Pause => control.pause().await.map(nothing).map_err(words),
         Command::Resume => control.resume().await.map(nothing).map_err(words),
-        Command::Start => control.start().await.map(nothing).map_err(words),
+        Command::Start => {
+            control.start().await.map_err(words)?;
+            arrived(&control).await.map(nothing)
+        }
         Command::Stop => control.stop().await.map(nothing).map_err(words),
         Command::Login(wanted) => {
             control.start_at_login(wanted).await.map_err(words)?;
@@ -49,6 +54,22 @@ async fn ask(command: Command) -> Result<String, String> {
         }
         Command::Window | Command::Help | Command::Version => Ok(String::new()),
     }
+}
+
+/// Wait until the wallpaper is there. A file can be perfectly good and the desktop still not take
+/// it; whoever typed the command wants to know that now.
+async fn arrived(control: &ControlProxy<'_>) -> Result<(), String> {
+    for _ in 0..40 {
+        let status = service::status(control).await?;
+        if status.state == State::Trouble || (status.up && !status.words.is_empty()) {
+            return Err(status.words);
+        }
+        if status.up {
+            break;
+        }
+        async_io::Timer::after(Duration::from_millis(150)).await;
+    }
+    Ok(())
 }
 
 fn desktop() -> String {

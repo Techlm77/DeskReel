@@ -177,9 +177,28 @@ assert "not there any more" in words, words
 assert colour(A) == BACK
 ok("a deleted film: " + words.splitlines()[1])
 
-# a player that always dies, as with a broken driver
+# one of two files is gone: the other monitor does not suffer
+deskreel("set", hd)
+gone.write_bytes(Path(hd).read_bytes())
+deskreel("set", str(gone), "--monitor", name)
+wait_for("two films", 5, lambda: sway.moves(A) and sway.moves(name))
+gone.unlink()
+os.kill(pids("deskreel-player")[0], signal.SIGKILL)
+wait_for("one film", 8, lambda: sway.moves(A) and colour(name) == BACK)
+words = deskreel("status")
+assert words.startswith("Playing") and "not there any more" in words, words
+ok("with one of two files gone, the other monitor plays on")
+
+# paused from the start
+deskreel("pause")
 deskreel("set", hd)
 wait_for("the film", 5, lambda: sway.moves(A))
+deskreel("pause")
+os.kill(pids("deskreel-player")[0], signal.SIGKILL)
+wait_for("a standing film", 8, lambda: sway.see(A) is not None and not sway.moves(A))
+deskreel("resume")
+wait_for("a moving film", 3, lambda: sway.moves(A))
+ok("a player that begins paused shows its first picture")
 
 # stop keeps the choice, start shows it, remove forgets it
 deskreel("login", "on")

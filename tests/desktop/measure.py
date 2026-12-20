@@ -1,6 +1,7 @@
 """Play a numbered film for a while and write down what it costs.
 
-usage: measure.py sway|plasma FILM SECONDS [LABEL]
+usage: measure.py sway|software|plasma FILM SECONDS
+"software" is Sway without any graphics card, as on a computer that cannot decode in hardware.
 FILM is hd30, uhd60, hevc10 or one (a second long, so that the loop is most of it)."""
 import json
 import sys
@@ -17,15 +18,15 @@ FILMS = {
 }
 
 kind, name, seconds = sys.argv[1], sys.argv[2], int(sys.argv[3])
-label = sys.argv[4] if len(sys.argv) > 4 else f"{kind}-{name}"
 path = film(f"{name}.mp4", *FILMS[name])
-desktop = Plasma() if kind == "plasma" else Sway()
+software = kind == "software"
+desktop = Plasma() if kind == "plasma" else Sway("pixman") if software else Sway()
 monitor = "Virtual-0" if kind == "plasma" else "HEADLESS-1"
 shell = desktop.shell.pid if kind == "plasma" else desktop.compositor.pid
 quiet = processor(shell), memory(shell), time.monotonic()
 time.sleep(10)
 quiet_load = 100 * (processor(shell) - quiet[0]) / (time.monotonic() - quiet[2])
-service = desktop.service()
+service = desktop.service(**({"LIBVA_DRIVER_NAME": "none"} if software else {}))
 desktop.call("Set", "sss", path, "", "fill")
 wait_for("the film", 15, lambda: desktop.moves(monitor))
 time.sleep(4)
@@ -41,7 +42,7 @@ length = last["seconds"] - first["seconds"]
 f0, f1 = first["films"][0], last["films"][0]
 loops = (f1["came"] - f0["came"]) * f1["pace_ms"] / 1000 / float(FILMS[name][2])
 result = {
-    "label": label,
+    "label": f"{kind}-{name}",
     "seconds": round(length),
     "loops": round(loops),
     "way": f1["way"],

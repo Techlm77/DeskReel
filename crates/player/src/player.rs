@@ -25,6 +25,8 @@ pub struct Player {
     software: bool,
     paused: bool,
     shows: Vec<Show>,
+    /// Files that cannot be shown. The user has been told, and the others go on.
+    broken: Vec<PathBuf>,
     said: Sender<Said>,
     began: Instant,
     told_up: bool,
@@ -97,6 +99,7 @@ impl Player {
             software,
             paused: false,
             shows: Vec::new(),
+            broken: Vec::new(),
             said,
             began: Instant::now(),
             told_up: false,
@@ -150,11 +153,11 @@ impl Player {
         if let Desk::Layer(desk) = &mut self.desk {
             desk.arrange();
         }
-        let wanted = self.desk.wanted();
-        for wanted in &wanted {
+        for wanted in &self.desk.wanted() {
             self.open(wanted);
         }
         self.hear_desk();
+        let wanted = self.desk.wanted();
         let now = self.began.elapsed();
         let mut wait: Option<Duration> = None;
         for n in 0..self.shows.len() {
@@ -176,9 +179,10 @@ impl Player {
     fn settle_film(&mut self, n: usize, wanted: &Wanted, now: Duration) -> Option<Duration> {
         let pace = self.shows[n].look.pace;
         let seen = self.desk.seen(n, pace);
+        let has_picture = self.desk.has_picture(n);
         let show = &mut self.shows[n];
         // a film that is paused from the start still has to show its first picture
-        let moving = seen && (!self.paused || show.last.is_none());
+        let moving = seen && (!self.paused || show.last.is_none() || !has_picture);
         let (mut step, mut wait) = show.rest.step(moving, now);
         if step == Step::LetGo && (show.last.is_none() || !self.desk.can_let_go()) {
             step = Step::Hold;
@@ -242,9 +246,6 @@ impl Player {
     fn open(&mut self, wanted: &Wanted) {
         if let Some(n) = self.shows.iter().position(|s| s.file == wanted.file) {
             self.desk.name_film(&wanted.file, n);
-            return;
-        }
-        if self.over.is_some() {
             return;
         }
         match self.show_for(&wanted.file) {
@@ -329,13 +330,23 @@ impl Player {
         self.hopeless(&file, "None of this computer's video decoders can play it. The file may be damaged.");
     }
 
+    /// This file cannot be shown. Its monitors get their own wallpaper back, and the player goes
+    /// when nothing else is left to show.
     fn hopeless(&mut self, file: &Path, words: &str) {
+        if self.broken.iter().any(|f| f == file) {
+            return;
+        }
         let name = file.file_name().unwrap_or_default().to_string_lossy();
         say(&FromPlayer::Trouble { words: format!("“{name}” cannot be shown. {words}") });
-        self.over = Some(Over::Hopeless);
+        self.broken.push(file.to_owned());
+        self.desk.give_up(file);
+        if self.desk.is_empty() {
+            self.over = Some(Over::Hopeless);
+        }
     }
 
     fn hear_desk(&mut self) {
+        let mut broken = Vec::new();
         match &mut self.desk {
             Desk::Layer(desk) => {
                 for news in std::mem::take(&mut desk.news) {
@@ -346,10 +357,7 @@ impl Player {
                                 desk.show(film, show.run, frame, &show.look, Some(canvas));
                             }
                         }
-                        News::Trouble(words) => {
-                            say(&FromPlayer::Trouble { words });
-                            self.over = Some(Over::Hopeless);
-                        }
+                        News::Broken { file, words } => broken.push((file, words)),
                     }
                 }
             }
@@ -361,6 +369,9 @@ impl Player {
                     self.over = Some(Over::Done);
                 }
             }
+        }
+        for (file, words) in broken {
+            self.hopeless(&file, &words);
         }
     }
 

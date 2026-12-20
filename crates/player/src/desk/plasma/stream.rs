@@ -149,9 +149,10 @@ impl Stream {
         self.shared.borrow().watched
     }
 
-    /// Plasma has got at least one picture.
+    /// Plasma shows the film. The first picture alone is not enough: Plasma only sets up its side
+    /// when it comes, and draws with one of the next.
     pub fn was_watched(&self) -> bool {
-        self.shared.borrow().shown > 0
+        self.shared.borrow().shown >= 4
     }
 
     /// The stream's number and serial, once, when PipeWire has given them.

@@ -80,6 +80,20 @@ fn the_old_film_stays_until_the_new_one_is_seen() {
 }
 
 #[test]
+fn a_command_can_wait_until_the_film_is_there() {
+    let mut service = with_film("/a.mp4");
+    service.settle(s(0));
+    assert!(!service.is_up());
+    assert_eq!(service.heard(1, FromPlayer::Shown, s(1)), [Do::Changed]);
+    assert!(service.is_up());
+    service.settings.choose(None, film("/b.mp4"));
+    service.settle(s(2));
+    assert!(!service.is_up(), "what is there is still the old one");
+    service.heard(2, FromPlayer::Shown, s(3));
+    assert!(service.is_up());
+}
+
+#[test]
 fn sixty_quick_changes_leave_one_player() {
     let mut service = with_film("/a.mp4");
     let mut alive = std::collections::BTreeSet::new();
@@ -129,6 +143,16 @@ fn a_film_that_cannot_be_shown_says_why_and_is_not_tried_for_ever() {
     service.ended(1, true, s(1));
     assert_eq!(service.settle(s(2)), (vec![], None));
     assert_eq!(service.state(), (State::Trouble, words));
+}
+
+#[test]
+fn one_bad_file_does_not_stop_the_other_monitor() {
+    let mut service = with_film("/a.mp4");
+    service.settle(s(0));
+    service.heard(1, FromPlayer::Trouble { words: "“b.mp4” cannot be shown.".into() }, s(1));
+    service.heard(1, FromPlayer::Shown, s(1));
+    assert_eq!(service.settle(s(2)), (vec![], None));
+    assert_eq!(service.state(), (State::Playing, "“b.mp4” cannot be shown.".into()));
 }
 
 #[test]
@@ -246,4 +270,5 @@ fn still_pictures_need_no_player_on_plasma() {
     service.attach("DP-1", Screen { kind: Kind::Picture, ..screen("/a.png") }, s(0));
     assert_eq!(started(&service.settle(s(5)).0), [0u64; 0]);
     assert_eq!(service.shown("DP-1").unwrap().1, Shown::Picture);
+    assert!(service.is_up());
 }

@@ -173,6 +173,10 @@ fn choice(file: &str, monitor: &str, fit: &str) -> Answer<(Wallpaper, Option<Str
     if !file.is_absolute() {
         return Err("The file has to be given with its whole path.".into());
     }
+    // a pipe or a device could be read for ever
+    if std::fs::metadata(&file).is_ok_and(|about| !about.is_file() && !about.is_dir()) {
+        return Err(format!("{} is not an ordinary file.", file.display()));
+    }
     check(&file)?;
     let monitors = monitors()?;
     if !monitor.is_empty() && !monitors.iter().any(|m| m.name == monitor) {

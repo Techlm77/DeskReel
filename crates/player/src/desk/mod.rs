@@ -6,7 +6,7 @@ pub mod layer;
 pub mod plasma;
 pub mod windows;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use deskreel_core::fit::Size;
@@ -93,6 +93,30 @@ impl Desk {
         match self {
             Desk::Layer(desk) => desk.seen(film, pace),
             Desk::Plasma(desk) => desk.seen(film),
+        }
+    }
+
+    /// Whether a film has arrived where it can be seen, so that it may stand still.
+    pub fn has_picture(&self, film: usize) -> bool {
+        match self {
+            // one picture is enough, and the player knows that itself
+            Desk::Layer(_) => true,
+            Desk::Plasma(desk) => desk.has_picture(film),
+        }
+    }
+
+    pub fn give_up(&mut self, file: &Path) {
+        match self {
+            Desk::Layer(desk) => desk.give_up(file),
+            Desk::Plasma(desk) => desk.give_up(file),
+        }
+    }
+
+    /// Nothing is left to show.
+    pub fn is_empty(&self) -> bool {
+        match self {
+            Desk::Layer(desk) => desk.is_empty(),
+            Desk::Plasma(desk) => desk.is_empty(),
         }
     }
 

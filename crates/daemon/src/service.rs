@@ -71,6 +71,8 @@ struct Player {
     /// What it was last told about hidden monitors.
     hidden: BTreeMap<String, bool>,
     paused: bool,
+    /// Its first pictures are on the monitors.
+    shown: bool,
 }
 
 #[derive(Debug, Default)]
@@ -102,15 +104,23 @@ impl Service {
     }
 
     pub fn state(&self) -> (State, String) {
-        if let Some((_, words)) = &self.failed {
-            return (State::Trouble, words.clone());
+        let moving = if self.settings.paused { State::Paused } else { State::Playing };
+        if let Some((job, words)) = &self.failed {
+            // one file of several can be wrong, and the others play on
+            let others = self.now.as_ref().is_some_and(|p| p.shown && p.job.desk == job.desk);
+            return (if others { moving } else { State::Trouble }, words.clone());
         }
         let something =
             if self.plasma { !self.screens.is_empty() } else { self.settings.on && !self.settings.is_empty() };
-        match (something, self.settings.paused) {
-            (false, _) => (State::Nothing, String::new()),
-            (true, true) => (State::Paused, String::new()),
-            (true, false) => (State::Playing, String::new()),
+        (if something { moving } else { State::Nothing }, String::new())
+    }
+
+    /// What was chosen last is on the monitors. Plasma shows still pictures itself, at once.
+    pub fn is_up(&self) -> bool {
+        match (&self.next, &self.now) {
+            (Some(_), _) => false,
+            (None, Some(player)) => player.shown,
+            (None, None) => !self.screens.is_empty() && self.screens.values().all(|s| s.kind == Kind::Picture),
         }
     }
 
@@ -196,13 +206,17 @@ impl Service {
         };
         match word {
             FromPlayer::Shown if is_next => {
+                player.shown = true;
                 let old = std::mem::replace(&mut self.now, self.next.take());
                 if let Some(old) = old {
                     self.leaving.push((old.id, now + if self.plasma { CHANGE_OVER } else { Duration::ZERO }));
                 }
                 vec![]
             }
-            FromPlayer::Shown => vec![],
+            FromPlayer::Shown => {
+                player.shown = true;
+                vec![Do::Changed]
+            }
             FromPlayer::Stream { monitor, node, serial: _, width, height } => {
                 let what = Shown::Film { node, width, height };
                 player.streams.insert(monitor.clone(), what.clone());
@@ -333,6 +347,7 @@ impl Service {
             streams: BTreeMap::new(),
             hidden: BTreeMap::new(),
             paused: false,
+            shown: false,
         };
         // the old one stays until the new one can be seen
         if self.now.is_some() {

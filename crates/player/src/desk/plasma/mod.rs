@@ -15,7 +15,7 @@ mod pods;
 mod stream;
 
 use std::collections::{HashMap, VecDeque};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, anyhow};
 use deskreel_core::fit::Size;
@@ -136,9 +136,26 @@ impl PlasmaDesk {
             .any(|s| s.stream.as_ref().is_none_or(Stream::is_watched))
     }
 
-    /// Plasma shows every monitor's stream, or has shown it.
+    /// Plasma shows the film on every monitor that can be seen. The others get it when they are
+    /// uncovered, and nobody should wait for that.
     pub fn all_watched(&self) -> bool {
-        self.screens.iter().all(|s| s.stream.as_ref().is_some_and(Stream::was_watched))
+        let mut seen = self.screens.iter().filter(|s| !s.hidden && !s.dark);
+        seen.all(|s| s.stream.as_ref().is_some_and(Stream::was_watched))
+    }
+
+    /// Plasma has this film on every monitor that can be seen.
+    pub fn has_picture(&self, film: usize) -> bool {
+        let mut seen = self.screens.iter().filter(|s| s.film == Some(film) && !s.hidden && !s.dark);
+        seen.all(|s| s.stream.as_ref().is_some_and(Stream::was_watched))
+    }
+
+    /// Offer a file nowhere any more; Plasma then shows what was there before.
+    pub fn give_up(&mut self, file: &Path) {
+        self.screens.retain(|s| s.wanted.file != file);
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.screens.is_empty()
     }
 
     /// A decoder has failed and another one begins, with picture memories of its own. The streams

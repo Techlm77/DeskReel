@@ -142,7 +142,12 @@ wait_for("a standing film", 3, lambda: not plasma.moves(A))
 assert plasma.see(A) is not None
 deskreel("resume")
 wait_for("a moving film", 3, lambda: plasma.moves(A))
-ok("pause and resume")
+deskreel("pause")
+os.kill(pids("deskreel-player")[0], signal.SIGKILL)
+wait_for("a standing film", 8, lambda: plasma.see(A) is not None and plasma.see(B) is not None and not plasma.moves(A))
+deskreel("resume")
+wait_for("a moving film", 3, lambda: plasma.moves(A))
+ok("pause and resume, also when the player begins paused")
 
 # a monitor goes and comes
 done = subprocess.run(["kscreen-doctor", f"output.{B}.disable"], capture_output=True, text=True, check=False)

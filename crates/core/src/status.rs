@@ -21,6 +21,9 @@ pub enum State {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Status {
     pub state: State,
+    /// The wallpaper has arrived on the monitors, so that a command can wait for it.
+    #[serde(default)]
+    pub up: bool,
     /// For the user, when there is something to say.
     #[serde(default)]
     pub words: String,
