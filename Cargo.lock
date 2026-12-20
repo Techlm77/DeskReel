@@ -384,7 +384,9 @@ name = "deskreel"
 version = "2.0.0-alpha.1"
 dependencies = [
  "anyhow",
+ "async-io",
  "deskreel-core",
+ "futures-lite",
  "gtk4",
  "libadwaita",
  "libc",
