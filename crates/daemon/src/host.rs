@@ -135,6 +135,8 @@ impl Host {
             }
             Event::PlayerEnded { id, hopeless } => {
                 self.players.ended(id);
+                let gone = "The player ended before it could report. Please try again.";
+                self.reports.drain(..).for_each(|reply| reply.send(Err(gone.into())));
                 let list = self.service.ended(id, hopeless, now);
                 self.carry_out(list);
             }
@@ -296,9 +298,11 @@ impl Host {
         saved
     }
 
+    /// Delete everything DeskReel has written for this user. If Plasma does not answer, that is one
+    /// more reason to take the wallpaper's files away: without them it can start again.
     fn remove(&mut self) -> Answer<()> {
-        self.stop()?;
-        if self.service.plasma && Plasma::connect()?.in_use() {
+        let stopped = self.stop();
+        if stopped.is_ok() && self.service.plasma && Plasma::connect()?.in_use() {
             return Err(
                 "Plasma still has DeskReel as its wallpaper. Please choose another one in its settings first.".into()
             );
@@ -312,7 +316,9 @@ impl Host {
         }
         // nothing is written any more after this
         self.over = true;
-        Ok(())
+        stopped.map_err(|words| {
+            format!("DeskReel's files are deleted, but your old wallpaper is not back: {words} Please choose it in Plasma's settings.")
+        })
     }
 
     fn status(&self, monitors: Vec<Monitor>) -> Status {

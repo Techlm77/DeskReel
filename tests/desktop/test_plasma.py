@@ -203,6 +203,18 @@ wait_for("the user's picture", 5, own_is_back)
 left = [str(p) for p in HOME.rglob("*") if "deskreel" in str(p).lower()]
 assert not left, left
 ok("remove leaves no file behind")
+
+# the worst case: Plasma's desktop is not there when DeskReel is to go
+deskreel("set", hd)
+wait_for("the film", 10, lambda: plasma.moves(A))
+plasma.shell.kill()
+plasma.shell.wait()
+words = deskreel("remove", fails=True)
+assert "files are deleted" in words and "choose it in Plasma's settings" in words, words
+left = [str(p) for p in HOME.rglob("*") if "deskreel" in str(p).lower()]
+assert not left, left
+plasma.start_shell()
+ok("removed while Plasma's desktop is gone: it starts again without us")
 print(f"Plasma's desktop: {before_shell[0]:.0f} MiB and {before_shell[1]} files before DeskReel")
 plasma.end()
 print("all well")
