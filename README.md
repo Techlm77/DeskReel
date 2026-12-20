@@ -6,8 +6,8 @@ when you do not want it any more.
 DeskReel does not put a window over your desktop. The film is the real background: your icons,
 panels and right-click menu stay where they are.
 
-> **This is an early version (2.0, alpha).** It works on KDE Plasma 6 and on Hyprland, Sway, niri
-> and labwc. It does **not** work on GNOME, Cinnamon, Xfce or any X11 session yet. There are no
+> **This is an early version (2.0, alpha).** It works on KDE Plasma 6 and on Hyprland, Sway, niri,
+> labwc and COSMIC. It does **not** work on GNOME, Cinnamon, Xfce or any X11 session yet. There are no
 > packages yet either: you build it yourself, which takes a few minutes.
 
 ## What it does
@@ -24,7 +24,7 @@ panels and right-click menu stay where they are.
 ## What it needs
 
 - **KDE Plasma 6** (tested with 6.8), or a Wayland desktop with a background layer: **Hyprland, Sway,
-  niri, labwc**. Others of that kind, such as COSMIC, river and Wayfire, may work too.
+  niri, labwc, COSMIC**. Others of that kind, such as river and Wayfire, may work too.
 - GStreamer 1.24 or newer, GTK 4.14, libadwaita 1.5 and PipeWire.
 - For films: an AMD or Intel graphics card saves the most work. It was tested on AMD only. On NVIDIA
   the pictures take a longer way through memory, and nobody has tried that yet.
@@ -83,7 +83,7 @@ driver, which comes with `mesa` (AMD) or `intel-media-driver` (Intel).
 **On Plasma** DeskReel becomes a normal wallpaper. You also find it under *Configure Desktop and
 Wallpaper…* as a wallpaper type, after you have used its own window once.
 
-**On Sway, Hyprland, niri and labwc** it draws on the background layer. Those desktops do not all
+**On Sway, Hyprland, niri, labwc and COSMIC** it draws on the background layer. Those desktops do not all
 start programs at login by themselves; `deskreel login on` tells you the line to add.
 
 ## From a terminal
@@ -119,6 +119,7 @@ folder you built it in.
   it for the one you are in.
 - On **Hyprland** a film rests only under a fullscreen window, not under several tiled ones. There is no
   way to see that from outside yet.
+- On **COSMIC** its own wallpaper program has to start before DeskReel, or it covers the film.
 - A see-through window that is maximised counts as covering the desktop in Plasma, so the film behind
   it stands still.
 
