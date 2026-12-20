@@ -75,8 +75,6 @@ impl Globals {
 
 /// What the player has to do about it.
 pub enum News {
-    /// Somebody can see the wallpaper again.
-    Seen,
     /// A monitor needs a picture although none is due.
     Repaint { canvas: u32, film: usize },
     Trouble(String),
@@ -458,7 +456,6 @@ impl Dispatch<WlCallback, u32> for LayerDesk {
             stage.commit_empty();
         } else if !was_seen {
             stage.counts.paused();
-            desk.news.push(News::Seen);
         }
     }
 }

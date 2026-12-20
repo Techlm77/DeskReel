@@ -88,6 +88,23 @@ ok("a maximised window hides its monitor, and the other one plays on")
 window.kill()
 wait_for("both again", 5, lambda: not any(m["hidden"] for m in state()["monitors"]))
 
+# two windows side by side cover it together, neither of them maximised
+MOVE = """
+const places = [{x: 0, y: 0, width: 960, height: 1080}, {x: 960, y: 0, width: 960, height: 1080}];
+workspace.windowList().filter(w => w.resourceClass == "foot").forEach((w, n) => { w.frameGeometry = places[n]; });
+"""
+Path("/tmp/move.js").write_text(MOVE)
+windows = [plasma.window(), plasma.window()]
+time.sleep(1.5)
+kwin = ["busctl", "--user", "call", "org.kde.KWin"]
+subprocess.run([*kwin, "/Scripting", "org.kde.kwin.Scripting", "loadScript", "s", "/tmp/move.js"], check=True)
+subprocess.run([*kwin, "/Scripting", "org.kde.kwin.Scripting", "start"], check=True)
+wait_for("one hidden monitor", 5, lambda: [m["hidden"] for m in state()["monitors"]].count(True) == 1)
+windows[0].kill()
+wait_for("both again", 5, lambda: not any(m["hidden"] for m in state()["monitors"]))
+windows[1].kill()
+ok("two windows side by side hide it, and one of them does not")
+
 # the screen is locked, as the lock screen says it on the bus
 def lock(yes):
     subprocess.run(["busctl", "--user", "emit", "/ScreenSaver", "org.freedesktop.ScreenSaver", "ActiveChanged", "b",

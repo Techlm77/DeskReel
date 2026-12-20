@@ -40,7 +40,8 @@ function isCovered(monitor, windows) {
     }
     let open = [{x: monitor.x, y: monitor.y, width: monitor.width, height: monitor.height}];
     for (const window of windows) {
-        open = open.flatMap(piece => without(piece, window));
+        // (the script engine of Qt has no flatMap)
+        open = open.reduce((list, piece) => list.concat(without(piece, window)), []);
         // many small windows make many pieces; then it is certainly not covered yet
         if (open.length > 200) {
             return false;

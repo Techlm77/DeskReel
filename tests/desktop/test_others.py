@@ -1,7 +1,7 @@
 """The other layer-shell desktops, one monitor each: does the film move, and does it rest under a
-fullscreen window? niri and Hyprland run in a window of a hidden Sway or KWin, as they cannot do without.
+fullscreen window? niri, Hyprland and COSMIC run in a window of a hidden Sway or KWin, as they cannot do without.
 
-usage: test_others.py [labwc] [niri] [hyprland]"""
+usage: test_others.py [labwc] [niri] [hyprland] [cosmic]"""
 import json
 import os
 import subprocess
@@ -85,8 +85,34 @@ def hyprland():
     return desktop
 
 
+class Cosmic(Other):
+    """Its pictures cannot be read with grim, so its own count of shown ones has to do."""
+
+    def __init__(self):
+        os.environ["COSMIC_BACKEND"] = "winit"
+        super().__init__("COSMIC", "cosmic-comp", nested=True, outer=KWin)
+
+    @staticmethod
+    def photograph(_, out):
+        pass
+
+    def moves(self, _):
+        shown = lambda: json.loads(self.call("Report"))["monitors"][0]["shown"]
+        before = shown()
+        time.sleep(0.3)
+        return shown() > before
+
+
+def cosmic():
+    desktop = Cosmic()
+    # its own wallpaper shares the layer with ours; ours has to be above it
+    desktop.start("cosmic-bg", log="cosmic-bg.log")
+    time.sleep(2)
+    return desktop
+
+
 failed = 0
-for make in (labwc, niri, hyprland):
+for make in (labwc, niri, hyprland, cosmic):
     if len(sys.argv) > 1 and make.__name__ not in sys.argv[1:]:
         continue
     desktop = None
