@@ -66,9 +66,9 @@ impl Sheet {
         let mut content = vec![0u8; Self::bytes(size)];
         for (y, row) in part.rows().enumerate() {
             let start = (y + place.y as usize) * Self::stride(size) + place.x as usize * 4;
-            for (pixel, out) in row.zip(content[start..].chunks_exact_mut(4)) {
+            for (pixel, out) in row.zip(content[start..].as_chunks_mut::<4>().0) {
                 let [r, g, b] = pixel.0;
-                out.copy_from_slice(&[b, g, r, 0xff]);
+                *out = [b, g, r, 0xff];
             }
         }
         Self::with(size, &content)

@@ -6,7 +6,7 @@ import json
 import sys
 import time
 
-from hidden import Plasma, Sway, film, memory, pids, processor, wait_for
+from hidden import Plasma, Sway, film, memory, pids, processor, resident, wait_for
 
 FILMS = {
     "hd30": ("1920x1080", "30", "5"),
@@ -31,6 +31,7 @@ wait_for("the film", 15, lambda: desktop.moves(monitor))
 time.sleep(4)
 player = pids("deskreel-player")[0]
 first, shell_first, began = desktop.report(), (processor(shell), memory(shell)), time.monotonic()
+compositor = processor(desktop.compositor.pid)
 samples = []
 while time.monotonic() - began < seconds:
     time.sleep(min(10, seconds))
@@ -45,6 +46,7 @@ result = {
     "loops": round(loops),
     "way": f1["way"],
     "processor_percent": round(100 * (last["processor_seconds"] - first["processor_seconds"]) / length, 2),
+    "resident_memory": round(resident(player)),
     "memory_first": round(samples[0][1], 1),
     "memory_last": round(samples[-1][1], 1),
     "memory_most": round(max(s[1] for s in samples), 1),
@@ -66,6 +68,7 @@ result = {
     "desktop_processor_percent_before": round(quiet_load, 2),
     "desktop_memory_before_first_last": (round(quiet[1][0]), round(samples[0][3]), round(samples[-1][3])),
     "desktop_files_before_first_last": (quiet[1][1], samples[0][4], samples[-1][4]),
+    "compositor_processor_percent": round(100 * (processor(desktop.compositor.pid) - compositor) / (time.monotonic() - began), 2),
     "service_memory": round(memory(service.pid)[0], 1),
     "service_processor_seconds": processor(service.pid),
 }

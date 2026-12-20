@@ -102,6 +102,17 @@ def old_codec():
     judge("MPEG-4 in AVI", play(mpeg4), "avdec_mpeg4")
 
 
+def unusual():
+    """Kinds that no graphics card decodes although it knows the codec: the next way has to come."""
+    for pixels in ("yuv444p", "yuv420p10le"):
+        path = film(f"{pixels}.mp4", "1280x720", "30", "2", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", pixels)
+        judge(f"H.264 as {pixels}", play(path), "through memory")
+
+
+def gif():
+    judge("a GIF", play(film("a.gif", "640x360", "10", "2", "-pix_fmt", "rgb24", "-c:v", "gif")), "through memory", colour=60)
+
+
 def longer_sound():
     """The sound ends 0.3 s after the picture: the loop must not wait for it."""
     path = FILMS / "sound.mp4"
@@ -134,7 +145,7 @@ def phone():
     judge("the same, direct", play(str(path), renderer="vulkan"), "directly")
 
 
-ALL = [direct, card, through_memory, second_card, no_card, ten_bit, other_codecs, old_codec, longer_sound, big_film, phone]
+ALL = [direct, card, through_memory, second_card, no_card, ten_bit, other_codecs, old_codec, unusual, gif, longer_sound, big_film, phone]
 failed = 0
 for test in ALL:
     if len(sys.argv) > 1 and test.__name__ not in sys.argv[1:]:

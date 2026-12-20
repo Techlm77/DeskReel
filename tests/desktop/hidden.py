@@ -65,6 +65,12 @@ def memory(pid):
     return pss / 1024, len(os.listdir(f"/proc/{pid}/fd"))
 
 
+def resident(pid):
+    """All memory a process has at hand, shared or not, in MiB: what the old version was measured by."""
+    text = Path(f"/proc/{pid}/status").read_text()
+    return next(int(line.split()[1]) for line in text.splitlines() if line.startswith("VmRSS:")) / 1024
+
+
 def processor(pid):
     """Processor time a process has used, in seconds."""
     fields = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
