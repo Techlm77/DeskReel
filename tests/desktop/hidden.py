@@ -176,7 +176,7 @@ xwayland disable
 
     @staticmethod
     def msg(*words):
-        done = subprocess.run(["swaymsg", "--", *words], capture_output=True, text=True, check=True)
+        done = subprocess.run(["swaymsg", *words], capture_output=True, text=True, check=True)
         return done.stdout
 
     @staticmethod
