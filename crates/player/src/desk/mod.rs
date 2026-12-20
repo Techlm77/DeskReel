@@ -4,6 +4,7 @@ pub mod buffers;
 pub mod canvas;
 pub mod layer;
 pub mod plasma;
+pub mod windows;
 
 use std::path::PathBuf;
 use std::time::Duration;

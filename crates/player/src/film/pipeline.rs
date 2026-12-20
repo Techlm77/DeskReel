@@ -151,17 +151,17 @@ fn feed(packets: &mut Packets, source: &app::AppSrc, stop: &AtomicBool, pace: Du
             }
             begun = true;
             if let Some((first, end)) = length {
-                timeline = Timeline::starting_at(first, end, packet.at);
+                timeline = Timeline::starting_at(first, end, packet.at.unwrap_or(first));
             }
         } else if again {
-            timeline.next_round(packet.at);
+            timeline.next_round(packet.at.unwrap_or_default());
         }
-        let at = timeline.place(packet.at, packet.lasts);
+        let at = packet.at.map(|at| timeline.place(at, packet.lasts));
         // the copy shares the data; only the time is its own
         let mut buffer = packet.buffer.copy();
         {
             let buffer = buffer.get_mut().expect("a fresh copy has one owner");
-            buffer.set_pts(gst::ClockTime::try_from(at).ok());
+            buffer.set_pts(at.and_then(|at| gst::ClockTime::try_from(at).ok()));
             buffer.set_dts(gst::ClockTime::NONE);
             buffer.set_duration(gst::ClockTime::try_from(packet.lasts).ok());
         }

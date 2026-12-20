@@ -13,5 +13,7 @@ RUN pacman -Syu --noconfirm --needed \
 RUN for program in sway kwin_wayland niri Hyprland labwc; do setcap -r "/usr/bin/$program" 2>/dev/null || true; done
 # an ordinary user: the compositors refuse to run as root, and so do some of KDE's parts
 RUN useradd -m -u 1000 tester && install -d -o tester /w
-USER tester
 WORKDIR /w
+# Vulkan for Sway's other renderer, which can be told a film's colours
+RUN pacman -Sy --noconfirm --needed vulkan-radeon vulkan-swrast && pacman -Scc --noconfirm
+USER tester

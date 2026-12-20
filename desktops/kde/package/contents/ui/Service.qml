@@ -38,7 +38,8 @@ Item {
     // Asking also starts the service if it is not running: the session bus does that.
     function ask() {
         const wish = root.wish;
-        if (!wish.monitor || !wish.file || wish.width < 1) {
+        // without a file too: then the answer is only what was here before
+        if (!wish.monitor || wish.width < 1) {
             return;
         }
         call("Attach", "(siiss)", [wish.monitor, wish.width, wish.height, wish.file, wish.fit],

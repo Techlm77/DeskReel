@@ -34,7 +34,8 @@ pub enum Turn {
 #[derive(Clone)]
 pub struct Packet {
     pub buffer: gst::Buffer,
-    pub at: Duration,
+    /// When it is shown. Some packets are only for the decoder and have no time (AV1 has many).
+    pub at: Option<Duration>,
     pub lasts: Duration,
     /// The decoder can begin here.
     pub key: bool,
@@ -171,7 +172,11 @@ impl Packets {
                     return Ok(Next::Packet(packet));
                 }
                 // the memory that held the beginning is not needed a second time
-                read.shrink_to_fit();
+                if read.capacity() > 0 {
+                    *read = Vec::new();
+                    // SAFETY: a plain C function; without it the allocator would keep the memory
+                    unsafe { libc::malloc_trim(0) };
+                }
                 if let Some(packet) = source.next()? {
                     return Ok(Next::Packet(timed(packet)));
                 }
@@ -189,8 +194,8 @@ impl Packets {
         let Packets::Kept { list, next } = self else { return None };
         let here = (*next).min(list.len().saturating_sub(1));
         *next = (0..=here).rev().find(|n| list[*n].key).unwrap_or(0);
-        let first = list.first()?.at;
-        let end = list.iter().map(|p| p.at + p.lasts).max()?;
+        let first = list.iter().find_map(|p| p.at)?;
+        let end = list.iter().filter_map(|p| Some(p.at? + p.lasts)).max()?;
         Some((first, end))
     }
 }
@@ -254,9 +259,9 @@ impl Source {
         };
         let buffer = sample.buffer().context("a sample without data")?;
         let segment = sample.segment().and_then(|s| s.downcast_ref::<gst::ClockTime>()).context("no time")?;
-        let at = buffer.pts().or(buffer.dts()).and_then(|t| segment.to_stream_time(t)).unwrap_or(gst::ClockTime::ZERO);
+        let at = buffer.pts().or(buffer.dts()).and_then(|t| segment.to_stream_time(t));
         Ok(Some(Packet {
-            at: at.into(),
+            at: at.map(Duration::from),
             lasts: buffer.duration().unwrap_or(gst::ClockTime::ZERO).into(),
             key: !buffer.flags().contains(gst::BufferFlags::DELTA_UNIT),
             // a copy of its own, so that the reader's large blocks are not kept for small pieces

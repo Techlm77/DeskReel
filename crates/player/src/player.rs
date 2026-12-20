@@ -261,7 +261,8 @@ impl Player {
         let look = film.look();
         let needs = Needs {
             card: self.card.node.as_deref(),
-            direct: self.desk.takes_direct(look.colours),
+            direct: self.desk.takes_direct(look.colours) && !self.layouts(Route::Direct).is_empty(),
+            converted: !self.layouts(Route::Card).is_empty(),
             software: self.software,
         };
         let ways = ways(&film.caps, needs);
@@ -286,14 +287,20 @@ impl Player {
         })
     }
 
+    /// The picture layouts that the desktop takes from the graphics card.
+    fn layouts(&self, route: Route) -> Vec<String> {
+        match route {
+            Route::Direct => self.card.spelled(&[b"NV12", b"P010"]),
+            Route::Card => self.card.spelled(&[b"XR24"]),
+            Route::Memory => Vec::new(),
+        }
+    }
+
     fn start(&mut self, n: usize, size: Size) {
         let run = self.shows.iter().map(|s| s.run).max().unwrap_or(0) + 1;
+        let way = self.shows[n].ways[self.shows[n].way].clone();
+        let layouts = self.layouts(way.route);
         let show = &mut self.shows[n];
-        let way = show.ways[show.way].clone();
-        let layouts = match way.route {
-            Route::Direct => self.card.spelled(&[b"NV12", b"P010"]),
-            _ => self.card.spelled(&[b"XR24"]),
-        };
         show.size = size;
         show.run = run;
         show.step = Step::Play;

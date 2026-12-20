@@ -21,13 +21,10 @@ use crate::service::{self, ControlProxy, words};
 const FITS: [&str; 3] = ["Fill the screen", "Show all of it", "Stretch"];
 
 pub fn open() -> ExitCode {
-    let app = adw::Application::builder().application_id(format!("{APP_ID}.Window")).build();
+    // the bus name that goes with this id is the service's, so the window must not ask for it
+    let flags = gio::ApplicationFlags::NON_UNIQUE;
+    let app = adw::Application::builder().application_id(APP_ID).flags(flags).build();
     app.connect_activate(|app| {
-        // a second start brings the window to the front
-        if let Some(window) = app.active_window() {
-            window.present();
-            return;
-        }
         let window = Window::new(app);
         window.follow();
         window.window.present();
@@ -111,7 +108,6 @@ impl Window {
         content.append(&buttons);
         let clamp = adw::Clamp::builder().maximum_size(560).child(&content).build();
         let scroll = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).child(&clamp).build();
-        scroll.set_propagate_natural_height(true);
         let banner = adw::Banner::new("");
         let view = adw::ToolbarView::new();
         view.add_top_bar(&adw::HeaderBar::new());
@@ -121,6 +117,7 @@ impl Window {
             .application(app)
             .title("DeskReel")
             .default_width(520)
+            .default_height(580)
             .content(&view)
             .build();
 

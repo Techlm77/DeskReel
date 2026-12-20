@@ -154,7 +154,12 @@ impl Host {
                     hidden: false,
                     owner,
                 };
-                let taken = self.service.attach(&name, screen, now);
+                // DeskReel was picked in Plasma's settings, and no file yet
+                let nothing_chosen = screen.file.as_os_str().is_empty();
+                if nothing_chosen {
+                    self.service.detach(&name, &screen.owner, now);
+                }
+                let taken = !nothing_chosen && self.service.attach(&name, screen, now);
                 let monitor = monitors.iter().find(|m| m.name == name);
                 let behind = monitor.map(|m| Plasma::connect().and_then(|p| p.picture_behind(m)));
                 let behind = behind.and_then(Result::ok).unwrap_or_default();

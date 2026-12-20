@@ -33,7 +33,7 @@ fn look(file: &Path) -> Result<(Size, String)> {
     }
     gstreamer::init().context("GStreamer does not start")?;
     let mut film = Film::open(file)?;
-    let ways = ways(&film.caps, Needs { card: None, direct: false, software: false });
+    let ways = ways(&film.caps, Needs { card: None, direct: false, converted: false, software: false });
     if ways.is_empty() {
         return Err(anyhow!(missing_decoder(&film.caps)));
     }

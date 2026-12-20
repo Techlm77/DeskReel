@@ -36,11 +36,13 @@ use wayland_protocols::wp::presentation_time::client::wp_presentation::WpPresent
 use wayland_protocols::wp::presentation_time::client::wp_presentation_feedback::{self, WpPresentationFeedback};
 use wayland_protocols::wp::viewporter::client::wp_viewport::WpViewport;
 use wayland_protocols::wp::viewporter::client::wp_viewporter::WpViewporter;
+use wayland_protocols_wlr::foreign_toplevel::v1::client::zwlr_foreign_toplevel_manager_v1::ZwlrForeignToplevelManagerV1;
 use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_shell_v1::{Layer, ZwlrLayerShellV1};
 use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_surface_v1::{self, Anchor, ZwlrLayerSurfaceV1};
 
 use super::buffers::{Buffers, Key, Makers};
 use super::canvas::{Canvas, Pane, Stage};
+use super::windows::Windows;
 use super::{Colours, Look, Matrix, Wanted};
 use crate::film::{Frame, XRGB};
 use crate::picture::{self, Sheet};
@@ -93,6 +95,7 @@ pub struct LayerDesk {
     sheets: Vec<(WlBuffer, Sheet)>,
     began: Instant,
     pub news: Vec<News>,
+    pub windows: Windows,
 }
 
 impl LayerDesk {
@@ -118,6 +121,7 @@ impl LayerDesk {
             sheets: Vec::new(),
             began: Instant::now(),
             news: Vec::new(),
+            windows: Windows::default(),
         };
         let outputs: Vec<_> = list.contents().with_list(|l| {
             l.iter().filter(|g| g.interface == "wl_output").map(|g| (g.name, g.version)).collect()
@@ -229,10 +233,12 @@ impl LayerDesk {
     /// Whether any monitor with this film can be seen.
     pub fn seen(&mut self, film: usize, pace: Duration) -> bool {
         let now = self.now();
-        let stages = self.canvases.values_mut().filter_map(|c| c.stage.as_mut());
         let mut seen = false;
-        for stage in stages.filter(|s| s.film == Some(film)) {
-            seen |= stage.sight.seen(now, pace);
+        for canvas in self.canvases.values_mut() {
+            let covered = self.windows.cover(&canvas.output);
+            if let Some(stage) = canvas.stage.as_mut().filter(|s| s.film == Some(film)) {
+                seen |= stage.sight.seen(now, pace) && !covered;
+            }
         }
         seen
     }
@@ -254,8 +260,11 @@ impl LayerDesk {
         let colours = (frame.layout.fourcc != XRGB).then_some(look.colours).filter(|c| self.reads(*c));
         for canvas in self.canvases.values_mut() {
             let id = canvas.id;
+            let covered = self.windows.cover(&canvas.output);
             let Some(stage) = canvas.stage.as_mut().filter(|s| s.film == Some(film) && s.size.is_some()) else { continue };
-            if only.is_some_and(|o| o != id) || (only.is_none() && !stage.sight.seen(now, look.pace)) {
+            let seen = stage.sight.seen(now, look.pace) && !covered;
+            // a monitor gets its first picture in any case, to have something when it is uncovered
+            if only.is_some_and(|o| o != id) || (only.is_none() && !seen && stage.painted) {
                 continue;
             }
             let key = Key { film, run, picture: frame.id, canvas: id };
@@ -302,7 +311,8 @@ impl LayerDesk {
             .values_mut()
             .filter(|c| c.known)
             .map(|c| {
-                let hidden = c.stage.as_mut().is_some_and(|s| !s.sight.seen(now, pace));
+                let covered = self.windows.cover(&c.output);
+                let hidden = covered || c.stage.as_mut().is_some_and(|s| !s.sight.seen(now, pace));
                 c.report(hidden)
             })
             .collect()
@@ -339,6 +349,8 @@ pub struct Still {
 impl Globals {
     fn bind(list: &GlobalList, handle: &QueueHandle<LayerDesk>) -> Result<Self> {
         let colours: Option<WpColorRepresentationManagerV1> = list.bind(handle, 1..=1, ()).ok();
+        // its windows come as events; the list itself is not needed again
+        let _: Result<ZwlrForeignToplevelManagerV1, _> = list.bind(handle, 1..=3, ());
         Ok(Globals {
             compositor: list.bind(handle, 4..=6, ())?,
             subcompositor: list.bind(handle, 1..=1, ())?,

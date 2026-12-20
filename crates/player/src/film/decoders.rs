@@ -57,7 +57,10 @@ fn known(codec: &str) -> Option<(&'static str, &'static [(&'static str, bool)])>
 pub struct Needs<'a> {
     /// The graphics card that draws the desktop. Another card's pictures do not fit it.
     pub card: Option<&'a Path>,
+    /// The desktop takes the decoder's own pictures, and can be told their colours.
     pub direct: bool,
+    /// It takes red-green-blue pictures from the graphics card.
+    pub converted: bool,
     pub software: bool,
 }
 
@@ -88,7 +91,7 @@ fn every_way(caps: &gst::CapsRef, needs: Needs) -> Vec<Way> {
                 if needs.direct {
                     list.push(way(&decoder, Route::Direct, true, None));
                 }
-                if let Some(converter) = on_card("postproc", needs.card) {
+                if let Some(converter) = on_card("postproc", needs.card).filter(|_| needs.converted) {
                     list.push(way(&decoder, Route::Card, true, Some(converter)));
                 }
                 list.push(way(&decoder, Route::Memory, true, None));
@@ -151,7 +154,7 @@ pub fn missing_decoder(caps: &gst::CapsRef) -> String {
 mod tests {
     use super::*;
 
-    const ANYWHERE: Needs = Needs { card: None, direct: true, software: false };
+    const ANYWHERE: Needs = Needs { card: None, direct: true, converted: true, software: false };
 
     fn caps(codec: &str) -> gst::Caps {
         gst::init().unwrap();
@@ -172,6 +175,12 @@ mod tests {
         // what `software` asks for is also what is left when no hardware decoder is installed
         let list = ways(&caps("video/x-h264"), Needs { software: true, ..ANYWHERE });
         assert!(list.iter().all(|w| !w.hardware && w.route == Route::Memory), "{list:?}");
+    }
+
+    #[test]
+    fn a_desktop_that_takes_no_pictures_from_the_card_gets_them_through_memory() {
+        let list = ways(&caps("video/x-h264"), Needs { direct: false, converted: false, ..ANYWHERE });
+        assert!(list.iter().all(|w| w.route == Route::Memory), "{list:?}");
     }
 
     #[test]

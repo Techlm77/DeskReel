@@ -154,20 +154,19 @@ default_border none
 xwayland disable
 """
 
-    def __init__(self, program="sway"):
+    def __init__(self, renderer="gles2", card="/dev/dri/renderD128"):
         super().__init__()
         self.bus()
         config = RUN / "sway.conf"
         config.write_text(self.CONFIG)
-        node = os.environ.get("CARD", "/dev/dri/renderD128")
         env = {
             "WLR_BACKENDS": "headless",
             "WLR_HEADLESS_OUTPUTS": "2",
             "WLR_LIBINPUT_NO_DEVICES": "1",
-            "WLR_RENDER_DRM_DEVICE": node,
-            "XDG_CURRENT_DESKTOP": program,
+            "WLR_RENDERER": renderer,
+            "WLR_RENDER_DRM_DEVICE": card,
         }
-        os.environ["XDG_CURRENT_DESKTOP"] = program
+        os.environ["XDG_CURRENT_DESKTOP"] = "sway"
         self.compositor = self.start("sway", "-c", config, log="sway.log", env=env)
         wait_for("Sway", 10, lambda: list(RUN.glob("sway-ipc.*")))
         os.environ["SWAYSOCK"] = str(next(RUN.glob("sway-ipc.*.sock")))
