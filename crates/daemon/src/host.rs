@@ -260,7 +260,13 @@ impl Host {
         // a monitor without its own choice shows the one for all, if there is one
         match monitor.filter(|_| self.service.settings.everywhere.is_some()) {
             Some(_) => self.choose_in_plasma(monitors),
-            None => Plasma::connect()?.give_back(monitors, monitor),
+            None => match monitor {
+                None => Plasma::connect()?.give_back(None),
+                Some(name) => match monitors.iter().find(|m| m.name == name) {
+                    Some(monitor) => Plasma::connect()?.give_back(Some(monitor)),
+                    None => Err(format!("There is no monitor called “{name}”.")),
+                },
+            },
         }
     }
 
@@ -268,8 +274,7 @@ impl Host {
         self.service.settings.on = false;
         let saved = self.save();
         if self.service.plasma {
-            let plasma = Plasma::connect()?;
-            plasma.give_back(&self.monitors_of_plasma(), None)?;
+            Plasma::connect()?.give_back(None)?;
         }
         saved
     }
@@ -289,12 +294,6 @@ impl Host {
         // nothing is written any more after this
         self.over = true;
         Ok(())
-    }
-
-    /// The monitors Plasma has told us of are not enough to find their screens' places, so the
-    /// compositor is asked.
-    fn monitors_of_plasma(&self) -> Vec<Monitor> {
-        crate::bus::monitors().unwrap_or_default()
     }
 
     fn status(&self, monitors: Vec<Monitor>) -> Status {

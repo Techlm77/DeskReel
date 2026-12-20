@@ -30,7 +30,10 @@ pub struct Plasma {
 /// A desktop as Plasma's scripting describes it.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Desktop {
-    screen: u32,
+    /// Plasma's own number for it. It stays when monitors are swapped or reordered.
+    id: u32,
+    /// Where it is now; -1 for one whose monitor is not connected.
+    screen: i32,
     x: i32,
     y: i32,
     plugin: String,
@@ -41,13 +44,20 @@ pub struct Desktop {
 const LIST: &str = r#"
 const list = [];
 for (const desktop of desktops()) {
-    if (desktop.screen < 0) continue;
-    const place = screenGeometry(desktop.screen);
+    const place = desktop.screen < 0 ? {x: 0, y: 0} : screenGeometry(desktop.screen);
     desktop.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
-    list.push({screen: desktop.screen, x: place.x, y: place.y, plugin: desktop.wallpaperPlugin,
+    list.push({id: desktop.id, screen: desktop.screen, x: place.x, y: place.y, plugin: desktop.wallpaperPlugin,
                picture: String(desktop.readConfig("Image", ""))});
 }
 print(JSON.stringify(list));
+"#;
+
+/// Gives desktops their old kind of wallpaper back: `OLD` is put in as {number: kind}.
+const GIVE_BACK: &str = r#"
+const old = OLD;
+for (const desktop of desktops()) {
+    if (desktop.id in old) desktop.wallpaperPlugin = old[desktop.id];
+}
 "#;
 
 /// Is this session Plasma's? The variable is set by every desktop for exactly this question.
@@ -83,10 +93,6 @@ impl Plasma {
         })
     }
 
-    fn set(&self, screen: u32, plugin: &str, values: &HashMap<&str, Value>) -> Answer<()> {
-        self.call("setWallpaper", &(plugin, values, screen)).map(drop)
-    }
-
     /// Make DeskReel the wallpaper of these monitors. What was there before is written down first.
     pub fn choose(&self, wanted: &[(Monitor, Wallpaper)]) -> Answer<()> {
         let desktops = self.desktops()?;
@@ -96,7 +102,7 @@ impl Plasma {
                 return Err(format!("Plasma has no desktop on the monitor {}.", monitor.name));
             };
             if desktop.plugin != names::APP_ID {
-                before.0.insert(monitor.name.clone(), desktop.plugin.clone());
+                before.0.insert(desktop.id, desktop.plugin.clone());
             }
             before.save().map_err(|e| format!("The old wallpaper could not be written down, so nothing was changed: {e}."))?;
             let values = HashMap::from([
@@ -104,26 +110,26 @@ impl Plasma {
                 ("Fit", Value::from(wallpaper.fit.to_string())),
                 ("Behind", Value::from(behind(desktop).to_string_lossy().into_owned())),
             ]);
-            self.set(desktop.screen, names::APP_ID, &values)?;
+            self.call("setWallpaper", &(names::APP_ID, values, desktop.screen as u32))?;
         }
         Ok(())
     }
 
-    /// Give every monitor, or one, the wallpaper it had before DeskReel.
-    pub fn give_back(&self, monitors: &[Monitor], only: Option<&str>) -> Answer<()> {
+    /// Give every desktop the wallpaper it had before DeskReel, also those whose monitor is not
+    /// connected, or only the one on `monitor`.
+    pub fn give_back(&self, monitor: Option<&Monitor>) -> Answer<()> {
         let mut before = Before::load();
-        for desktop in self.desktops()?.iter().filter(|d| d.plugin == names::APP_ID) {
-            let monitor = monitors.iter().find(|m| desktop_of(m, std::slice::from_ref(desktop)).is_some());
-            let name = monitor.map_or("", |m| m.name.as_str());
-            if only.is_some_and(|only| only != name) {
-                continue;
-            }
-            let plugin = before.0.remove(name).unwrap_or_else(|| PICTURE.into());
-            self.set(desktop.screen, &plugin, &HashMap::new())?;
+        let desktops = self.desktops()?;
+        let one = monitor.map(|m| desktop_of(m, &desktops).map(|d| d.id));
+        let ours = desktops.iter().filter(|d| d.plugin == names::APP_ID && one.is_none_or(|id| id == Some(d.id)));
+        let old: BTreeMap<u32, String> =
+            ours.map(|d| (d.id, before.0.remove(&d.id).unwrap_or_else(|| PICTURE.into()))).collect();
+        if !old.is_empty() {
+            let old = serde_json::to_string(&old).map_err(|e| e.to_string())?;
+            self.call("evaluateScript", &(GIVE_BACK.replace("OLD", &old),))?;
         }
-        if only.is_none() {
-            // one that is not connected at the moment keeps its line
-            before.0.retain(|name, _| !monitors.iter().any(|m| m.name == *name));
+        if one.is_none() {
+            before.0.clear();
         }
         before.save().map_err(|e| format!("The list of old wallpapers could not be written: {e}."))
     }
@@ -143,7 +149,7 @@ impl Plasma {
 /// Plasma numbers its screens and does not say their names; their places tell which is which.
 /// With fractional scaling the two sides round differently, so near enough has to do.
 fn desktop_of<'a>(monitor: &Monitor, desktops: &'a [Desktop]) -> Option<&'a Desktop> {
-    desktops.iter().find(|d| (d.x - monitor.x).abs() <= 2 && (d.y - monitor.y).abs() <= 2)
+    desktops.iter().find(|d| d.screen >= 0 && (d.x - monitor.x).abs() <= 2 && (d.y - monitor.y).abs() <= 2)
 }
 
 fn behind(desktop: &Desktop) -> PathBuf {
@@ -180,9 +186,9 @@ fn decoded(address: &str) -> String {
     String::from_utf8(text).unwrap_or_else(|_| address.to_owned())
 }
 
-/// Which kind of wallpaper each monitor had, by the monitor's name.
+/// Which kind of wallpaper each desktop had, by Plasma's number for it.
 #[derive(Debug, Default, PartialEq)]
-struct Before(BTreeMap<String, String>);
+struct Before(BTreeMap<u32, String>);
 
 impl Before {
     fn load() -> Self {
@@ -207,8 +213,8 @@ impl Before {
 mod tests {
     use super::*;
 
-    fn desktop(screen: u32, x: i32, picture: &str) -> Desktop {
-        Desktop { screen, x, y: 0, plugin: PICTURE.into(), picture: picture.into() }
+    fn desktop(screen: i32, x: i32, picture: &str) -> Desktop {
+        Desktop { id: 7, screen, x, y: 0, plugin: PICTURE.into(), picture: picture.into() }
     }
 
     #[test]
@@ -218,6 +224,7 @@ mod tests {
         assert_eq!(desktop_of(&monitor(0), &list).unwrap().screen, 1);
         assert_eq!(desktop_of(&monitor(1921), &list).unwrap().screen, 0);
         assert!(desktop_of(&monitor(800), &list).is_none());
+        assert!(desktop_of(&monitor(0), &[desktop(-1, 0, "")]).is_none(), "its monitor is not connected");
     }
 
     #[test]
