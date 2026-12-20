@@ -70,8 +70,8 @@ where a fault would take the panels down too.
   on to each picture at the start until it has seen all six.
 - A stream cannot change its memories later. So under a covered desktop the decoder is not let go of, as
   elsewhere; after a minute the whole player ends instead.
-- Plasma does not give back all the memory its desktop took for the film when DeskReel stops: 37 MiB
-  more than before were measured after one stop, until Plasma's desktop is started again. Where that
+- Plasma does not give back all the memory its desktop took for the film when DeskReel stops: 37 and 48 MiB
+  more than before were measured after a stop, in two runs, until Plasma's desktop is started again. Where that
   comes from inside Plasma is not found out yet.
 - Plasma keeps the settings of each kind of wallpaper apart. The way back is therefore only the old
   kind's name, which is written down before anything is changed.
