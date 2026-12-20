@@ -42,7 +42,8 @@ times. Memory is the player's own share (PSS); "of a core" is processor time.
 | 4K, 60 a second, H.265 10-bit | 64 MiB, 2.4 % | 56 MiB, 1.5 % |
 | 1080p30 without any graphics card | 119 MiB, 11.7 % | not tried |
 
-Not one picture was lost in these runs. Plasma's own desktop used 14 to 16 MiB and 0.6 to 2.6 % of
+Not one picture was lost in these runs, nor in half an hour of a 1-second film on each desktop
+(1,800 rounds, 54,000 pictures on each monitor), where the open files stayed the same. Plasma's own desktop used 14 to 16 MiB and 0.6 to 2.6 % of
 a core more while it showed the film. The service uses about 4 MiB and no processor time. A still
 picture costs a 10 MiB player on Sway and none at all on Plasma. Under a window the film stops at
 once; after 5 seconds the decoder is let go of, and on Plasma after a minute the player ends.
