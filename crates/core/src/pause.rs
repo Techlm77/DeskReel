@@ -1,16 +1,18 @@
 //! When nobody can see the wallpaper, and how much is then let go.
 //!
 //! Three steps, because each gives back more and takes longer to undo: stop at once, let go of the
-//! video decoder after a few seconds, and end the player after some minutes. The first two are the
+//! video decoder after a few seconds, and end the player after a minute. The first two are the
 //! player's, the third is the service's: only a process that has ended gives all its memory back.
+//! (On Plasma the first and the third; elsewhere the first and the second, because there only the
+//! player itself can find out that it is seen again.)
 
 use std::time::Duration;
 
 /// Switching between two windows must not restart the decoder each time.
 pub const LET_GO_AFTER: Duration = Duration::from_secs(5);
 
-/// Long enough that a coffee break with a covered desktop costs nothing on return.
-pub const END_AFTER: Duration = Duration::from_secs(5 * 60);
+/// A player takes less than a second to start, and until then the last picture stands still.
+pub const END_AFTER: Duration = Duration::from_secs(60);
 
 /// What the player does with a film.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -143,7 +145,7 @@ mod tests {
     }
 
     #[test]
-    fn the_player_is_ended_only_after_minutes() {
+    fn the_player_is_ended_only_after_a_while() {
         assert_eq!(end_in(None, s(1000)), None);
         assert_eq!(end_in(Some(s(100)), s(100)), Some(END_AFTER));
         assert_eq!(end_in(Some(s(100)), s(100) + END_AFTER), Some(s(0)));

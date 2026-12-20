@@ -18,6 +18,9 @@ pub const VERSION: u32 = 1;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Settings {
     pub version: u32,
+    /// The wallpaper is wanted. "Stop" turns this off and keeps the choices.
+    #[serde(default = "yes")]
+    pub on: bool,
     #[serde(default)]
     pub paused: bool,
     /// Shown on every monitor that has no choice of its own.
@@ -34,9 +37,13 @@ pub struct MonitorChoice {
     pub wallpaper: Wallpaper,
 }
 
+fn yes() -> bool {
+    true
+}
+
 impl Default for Settings {
     fn default() -> Self {
-        Settings { version: VERSION, paused: false, everywhere: None, monitor: Vec::new() }
+        Settings { version: VERSION, on: true, paused: false, everywhere: None, monitor: Vec::new() }
     }
 }
 
@@ -73,6 +80,7 @@ impl Settings {
     /// Choose a wallpaper for one monitor, or for all of them. "All" means all: a monitor's own
     /// choice from earlier would otherwise look as if the button did nothing.
     pub fn choose(&mut self, monitor: Option<MonitorName>, wallpaper: Wallpaper) {
+        self.on = true;
         match monitor {
             None => {
                 self.everywhere = Some(wallpaper);

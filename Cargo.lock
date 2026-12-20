@@ -406,6 +406,7 @@ name = "deskreel-daemon"
 version = "2.0.0-alpha.1"
 dependencies = [
  "anyhow",
+ "async-channel",
  "deskreel-core",
  "libc",
  "serde",

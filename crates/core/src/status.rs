@@ -29,6 +29,9 @@ pub struct Status {
     pub plasma: bool,
     #[serde(default)]
     pub starts_at_login: bool,
+    /// Something was chosen earlier and can be shown again.
+    #[serde(default)]
+    pub can_start: bool,
     #[serde(default)]
     pub monitors: Vec<MonitorStatus>,
 }

@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Techlm77"
+            }
+        ],
+        "Description": "Video and picture wallpapers that rest when nobody looks",
+        "Icon": "video-display",
+        "Id": "io.github.Techlm77.DeskReel",
+        "License": "MIT",
+        "Name": "DeskReel",
+        "Version": "2.0.0-alpha.1",
+        "Website": "https://github.com/Techlm77/DeskReel"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
