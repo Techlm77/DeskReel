@@ -1,0 +1,25 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/player", "crates/daemon", "crates/app"]
+
+[workspace.package]
+version = "2.0.0-alpha.1"
+edition = "2024"
+rust-version = "1.92"
+license = "MIT"
+repository = "https://github.com/Techlm77/DeskReel"
+
+[workspace.dependencies]
+deskreel-core = { path = "crates/core" }
+anyhow = "1"
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter"] }
+
+[profile.release]
+# one small program each: size matters more here than a quick build
+lto = "thin"
+codegen-units = 4
+strip = true

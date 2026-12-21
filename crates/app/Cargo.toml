@@ -1,0 +1,19 @@
+[package]
+name = "deskreel"
+description = "DeskReel's window and command line"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+deskreel-core = { workspace = true }
+anyhow = { workspace = true }
+async-io = "2"
+futures-lite = { version = "2", default-features = false }
+libc = { workspace = true }
+serde_json = { workspace = true }
+gtk = { package = "gtk4", version = "0.11", features = ["v4_14"] }
+adw = { package = "libadwaita", version = "0.9", features = ["v1_5"] }
+zbus = { version = "5.19", default-features = false, features = ["async-io"] }

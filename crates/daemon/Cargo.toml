@@ -1,0 +1,23 @@
+[package]
+name = "deskreel-daemon"
+description = "DeskReel's service: the one control interface, and the one that starts and watches the player"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "deskreeld"
+path = "src/main.rs"
+
+[dependencies]
+deskreel-core = { workspace = true }
+anyhow = { workspace = true }
+libc = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+zbus = { version = "5.19", default-features = false, features = ["async-io", "blocking-api"] }
+async-channel = "2"
