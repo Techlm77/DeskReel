@@ -123,6 +123,10 @@ folder you built it in.
 - On **COSMIC** its own wallpaper program has to start before DeskReel, or it covers the film.
 - A see-through window that is maximised counts as covering the desktop in Plasma, so the film behind
   it stands still.
+- A panel or docked window that keeps part of a monitor for itself (NowCaption's docked captions, for
+  example) stops DeskReel from seeing that a maximised window covers that monitor, so the film keeps
+  playing under it.
+- After DeskReel stops, **Plasma** keeps about 40 MiB more memory until Plasma restarts.
 
 ## If something goes wrong
 
